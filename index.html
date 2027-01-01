@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>國小手勢粒子樹</title>
+<title>手勢粒子樹</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -32,8 +32,8 @@
   .tab {
     appearance: none; border: 2px solid rgba(255,255,255,.28); cursor: pointer;
     background: rgba(13,27,64,.72); color: #dbe7ff; backdrop-filter: blur(6px);
-    font: inherit; font-weight: 900; font-size: clamp(13.5px, 1.9vw, 18px);
-    padding: 8px 15px; border-radius: 999px; min-height: 44px;
+    font: inherit; font-weight: 900; font-size: clamp(13px, 1.65vw, 17px);
+    padding: 7px 13px; border-radius: 999px; min-height: 42px;
     transition: transform .12s, background .12s, color .12s;
   }
   .tab:hover { transform: translateY(-1px); }
@@ -60,11 +60,11 @@
     pointer-events: none;
   }
   #bottomArea > * { pointer-events: auto; }
-  #options, #catcherOptions, #wishOptions {
+  #options, #catcherOptions, #wishOptions, #dodgeOptions {
     display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; padding: 0 10px;
   }
-  #options.show, #catcherOptions.show, #wishOptions.show { display: flex; }
-  #options .lbl, #catcherOptions .lbl, #wishOptions .lbl { font-weight: 900; color: #c9dcff; font-size: 15px; text-shadow: 0 1px 6px #000; }
+  #options.show, #catcherOptions.show, #wishOptions.show, #dodgeOptions.show { display: flex; }
+  #options .lbl, #catcherOptions .lbl, #wishOptions .lbl, #dodgeOptions .lbl { font-weight: 900; color: #c9dcff; font-size: 15px; text-shadow: 0 1px 6px #000; }
   .chip {
     appearance: none; cursor: pointer; font: inherit; font-weight: 900; font-size: 15px;
     border: 2px solid rgba(255,255,255,.3); background: rgba(13,27,64,.72); color: #dbe7ff;
@@ -107,6 +107,30 @@
   }
   .wish-item:hover { background: rgba(255,255,255,.16); }
   .wish-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 8px currentColor; }
+  #dodgeBoard {
+    position: fixed; z-index: 11; left: 12px; top: 132px; width: 250px; max-height: 42vh;
+    display: none; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 16px;
+    background: rgba(8,18,46,.84); border: 2px solid rgba(74,200,255,.45);
+    backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,.48);
+  }
+  #dodgeBoard.show { display: flex; }
+  #dodgeBoardHead {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-weight: 900; font-size: 14px; color: #7dffea;
+  }
+  #btnDodgeClear {
+    appearance: none; cursor: pointer; font: inherit; font-weight: 800; font-size: 12px;
+    border: 1px solid rgba(255,138,117,.6); background: rgba(120,24,18,.65); color: #ffd4cc;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  #dodgeBoardList { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 30vh; }
+  .dg-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 13px; font-weight: 800; color: #eef6ff;
+    background: rgba(74,200,255,.10); border: 1px solid rgba(74,200,255,.22);
+    padding: 5px 9px; border-radius: 10px;
+  }
+  .dg-row .dg-sec { color: #ffd32a; font-family: "Baloo 2", sans-serif; font-size: 15px; }
 
   /* ---------- bottom controls ---------- */
   #controls {
@@ -191,7 +215,7 @@
     #hint { display: none; }
     #camBox { width: 152px; bottom: calc(325px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     #camPreviewWrap { width: 152px; height: 114px; }
-    #wishWall { width: 168px; top: 118px; padding: 8px 9px; max-height: 30vh; }
+    #wishWall, #dodgeBoard { width: 176px; top: 126px; padding: 8px 9px; max-height: 28vh; }
     .big-btn { padding: 12px 20px; min-height: 56px; }
     .tab { padding: 8px 13px; min-height: 44px; }
   }
@@ -212,6 +236,7 @@
     <button class="tab" data-mode="countdown">🎆 跨年倒數</button>
     <button class="tab" data-mode="catcher">🌟 星塵捕手</button>
     <button class="tab" data-mode="wish">🎇 許願煙火</button>
+    <button class="tab" data-mode="dodge">✈️ 閃子彈</button>
   </nav>
   <div id="prompt"></div>
   <div id="subprompt"></div>
@@ -223,6 +248,14 @@
     <button id="btnWishClear" type="button">🗑️ 清除</button>
   </div>
   <div id="wishWallList"><div class="wish-empty">蓄力發射第一顆許願星吧！</div></div>
+</div>
+
+<div id="dodgeBoard" aria-label="閃子彈排行榜">
+  <div id="dodgeBoardHead">
+    <span>🏆 生存排行榜</span>
+    <button id="btnDodgeClear" type="button">🗑️ 清除</button>
+  </div>
+  <div id="dodgeBoardList"><div class="wish-empty">挑戰看看能撐過幾秒！</div></div>
 </div>
 
 <div id="bottomArea">
@@ -256,6 +289,11 @@
   <button class="chip wish-theme-chip" data-wtheme="blue">💎 極光藍</button>
   <button class="chip wish-theme-chip" data-wtheme="rainbow">🌈 彩虹</button>
   <button class="chip wish-theme-chip" data-wtheme="purple">💜 夢幻紫</button>
+</div>
+<div id="dodgeOptions" aria-label="閃子彈選項">
+  <span class="lbl">模式</span>
+  <button class="chip dg-diff-chip active" data-ddiff="classic">💀 經典一擊必殺</button>
+  <button class="chip dg-diff-chip" data-ddiff="easy">🛡️ 輕鬆（3 條命）</button>
 </div>
 
 <div id="hint">小提示：按空白鍵、或點一下畫面，也能張手／握拳切換喔！</div>
@@ -298,6 +336,10 @@
   var wishWallListEl = document.getElementById('wishWallList');
   var wishCountEl = document.getElementById('wishCount');
   var btnWishClear = document.getElementById('btnWishClear');
+  var dodgeOptionsEl = document.getElementById('dodgeOptions');
+  var dodgeBoardEl = document.getElementById('dodgeBoard');
+  var dodgeBoardListEl = document.getElementById('dodgeBoardList');
+  var btnDodgeClear = document.getElementById('btnDodgeClear');
   var btnOpen = document.getElementById('btnOpen');
   var btnFist = document.getElementById('btnFist');
   var btnAction = document.getElementById('btnAction');
@@ -321,8 +363,8 @@
   var startTime = performance.now();
 
   /* shared hand / pointer attractor */
-  var pointerPos = { x: 0, y: 0, active: false };
-  var handPos = { x: 0, y: 0, seenAt: 0 };
+  var pointerPos = { x: 0, y: 0, active: false, movedAt: 0 };
+  var handPos = { x: 0, y: 0, nx: 0.5, ny: 0.5, seenAt: 0 };
 
   /* mode state */
   var countN = 0, countAnswerShown = false, countReady = true;
@@ -366,6 +408,19 @@
   var wishRocket = null;       // { sx, sy, tx, ty, startT, dur, text, theme, power }
   var wishCurrentText = '';
   var wishStars = [];          // { text, theme, color, nx, ny, r, phase }
+
+  /* bullet dodge arcade state */
+  var DODGE_STORE_KEY = 'gesture_tree_dodge_v1';
+  var dgPhase = 'idle';        // idle | playing | done
+  var dgDiff = 'classic';      // classic (1 hit) | easy (3 lives)
+  var dgLives = 1, dgInvulnUntil = 0, dgEmp = 1;
+  var dgStartT = 0, dgElapsed = 0, dgLastHudMs = -1;
+  var dgGraze = 0, dgNextMilestone = 0, dgIsNewBest = false, dgShake = 0;
+  var dgSpawnAt = 0, dgSalvoAt = 0, dgLastEmpAt = 0;
+  var dgPlane = { x: 0, y: 0, vx: 0, vy: 0, bank: 0 };
+  var dgBullets = [], dgWaves = [], dgScores = [];
+  var dgKeys = {};
+  var dgControlMode = 'mouse'; // 'hand' | 'key' | 'mouse'
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -625,7 +680,8 @@
     '7': ['11111','00001','00010','00100','01000','01000','01000'],
     '8': ['01110','10001','10001','01110','10001','10001','01110'],
     '9': ['01110','10001','10001','01111','00001','00010','01100'],
-    '-': ['00000','00000','00000','11111','00000','00000','00000']
+    '-': ['00000','00000','00000','11111','00000','00000','00000'],
+    '.': ['00000','00000','00000','00000','00000','01100','01100']
   };
   function matrixPoints(text, maxW, maxH) {
     var cols = text.length * 6 - 1, rows = 7;
@@ -1406,6 +1462,442 @@
     }
   }
 
+  /* ---------------- bullet dodge arcade mode ---------------- */
+  function dodgeTitle(sec) {
+    if (sec >= 60) return '👑 宇宙戰神';
+    if (sec >= 40) return '💎 光速傳奇';
+    if (sec >= 20) return '🔥 王牌飛官';
+    if (sec >= 10) return '⚡ 閃彈新星';
+    return '🐣 菜鳥飛行員';
+  }
+  function dodgeArena() {
+    var padX = Math.max(18, Math.min(54, W * 0.04));
+    var top = Math.max(172, H * 0.22);
+    var bottom = Math.max(top + 200, H - (W < 640 ? 185 : 155));
+    return { l: padX, r: W - padX, t: top, b: bottom, cx: W / 2, cy: (top + bottom) / 2 };
+  }
+  function loadDodgeScores() {
+    try {
+      var raw = localStorage.getItem(DODGE_STORE_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) dgScores = arr;
+      }
+    } catch (e) {}
+    renderDodgeBoard();
+  }
+  function saveDodgeScores() {
+    try { localStorage.setItem(DODGE_STORE_KEY, JSON.stringify(dgScores)); } catch (e) {}
+  }
+  function renderDodgeBoard() {
+    if (!dodgeBoardListEl) return;
+    if (!dgScores.length) {
+      dodgeBoardListEl.innerHTML = '<div class="wish-empty">還沒有紀錄，起飛挑戰 20 秒吧！</div>';
+      return;
+    }
+    var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+    var html = '';
+    for (var i = 0; i < dgScores.length; i++) {
+      var r = dgScores[i];
+      var tag = r.diff === 'easy' ? '🛡️' : '💀';
+      html += '<div class="dg-row"><span>' + (medals[i] || (i + 1) + '.') + ' ' + tag + ' ' + r.title + '</span>'
+        + '<span class="dg-sec">' + r.sec.toFixed(1) + 's</span></div>';
+    }
+    dodgeBoardListEl.innerHTML = html;
+  }
+  function recordDodgeScore(sec) {
+    var prevBest = dgScores.length ? dgScores[0].sec : 0;
+    dgIsNewBest = sec > prevBest && sec >= 1;
+    dgScores.push({ sec: Math.round(sec * 100) / 100, title: dodgeTitle(sec), diff: dgDiff });
+    dgScores.sort(function (a, b) { return b.sec - a.sec; });
+    if (dgScores.length > 5) dgScores.length = 5;
+    saveDodgeScores();
+    renderDodgeBoard();
+  }
+  function buildDodgeScoreParticles(secText) {
+    particles = [];
+    var c = center();
+    for (var i = 0; i < 1350; i++) {
+      var p = makeParticle(c.x + rand(-W * 0.42, W * 0.42), c.y + rand(-H * 0.30, H * 0.30), '#4ac8ff', rand(2.6, 5.0));
+      p.hue = (195 + rand(-35, 35) + 360) % 360;
+      p.k = rand(0.08, 0.14); p.damp = rand(0.72, 0.80);
+      particles.push(p);
+    }
+    setDigitTarget(secText, 0.72);
+    gathered = true;
+  }
+  function buildDodge() {
+    particles = [];
+    dgBullets = [];
+    dgWaves = [];
+    floatTexts = [];
+    var ar = dodgeArena();
+    dgPlane.x = ar.cx; dgPlane.y = ar.cy; dgPlane.vx = 0; dgPlane.vy = 0; dgPlane.bank = 0;
+    if (dgPhase === 'done') {
+      buildDodgeScoreParticles(dgElapsed.toFixed(1));
+    } else {
+      for (var i = 0; i < 140; i++) {
+        particles.push(makeParticle(rand(ar.l, ar.r), rand(ar.t, ar.b),
+          pick(['#4ac8ff', '#7dffea', '#ffd32a', '#ff6b9d']), rand(1.8, 3.4)));
+      }
+    }
+  }
+  function dodgeSpawnBullet(opts) {
+    opts = opts || {};
+    var ar = dodgeArena();
+    var edge = opts.edge != null ? opts.edge : Math.floor(Math.random() * 4);
+    var x, y;
+    if (edge === 0) { x = rand(ar.l, ar.r); y = ar.t - 10; }
+    else if (edge === 1) { x = rand(ar.l, ar.r); y = ar.b + 10; }
+    else if (edge === 2) { x = ar.l - 10; y = rand(ar.t, ar.b); }
+    else { x = ar.r + 10; y = rand(ar.t, ar.b); }
+
+    var aimed = opts.aimed != null ? opts.aimed : (Math.random() < 0.72);
+    var ang;
+    if (opts.ang != null) {
+      ang = opts.ang;
+    } else if (aimed) {
+      var spread = opts.spread != null ? opts.spread : rand(-0.28, 0.28);
+      ang = Math.atan2(dgPlane.y - y, dgPlane.x - x) + spread;
+    } else {
+      ang = Math.atan2(rand(ar.t + 40, ar.b - 40) - y, rand(ar.l + 40, ar.r - 40) - x);
+    }
+    var lvBoost = 1 + Math.min(1.45, dgElapsed * 0.022);
+    var kind = opts.kind || (dgElapsed >= 20 && Math.random() < 0.28 ? 'fast' : (dgElapsed >= 10 && Math.random() < 0.35 ? 'plasma' : 'std'));
+    var baseSp = kind === 'fast' ? rand(235, 315) : (kind === 'plasma' ? rand(175, 240) : rand(135, 195));
+    var sp = baseSp * lvBoost;
+    var color = kind === 'fast' ? '#ff5e8a' : (kind === 'plasma' ? '#ffa502' : '#ffe98a');
+    var r = kind === 'fast' ? 4.8 : (kind === 'plasma' ? 6.0 : 5.2);
+    dgBullets.push({
+      x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+      r: r, color: color, kind: kind, grazed: false,
+      trail: [[x, y]]
+    });
+  }
+  function dodgeSpawnSalvo() {
+    var ar = dodgeArena();
+    var edge = Math.floor(Math.random() * 4);
+    var count = dgElapsed >= 40 ? 7 : 5;
+    for (var i = 0; i < count; i++) {
+      var f = (i + 0.5) / count;
+      var x, y, ang;
+      if (edge === 0) { x = ar.l + (ar.r - ar.l) * f; y = ar.t - 10; ang = Math.PI / 2 + rand(-0.18, 0.18); }
+      else if (edge === 1) { x = ar.l + (ar.r - ar.l) * f; y = ar.b + 10; ang = -Math.PI / 2 + rand(-0.18, 0.18); }
+      else if (edge === 2) { x = ar.l - 10; y = ar.t + (ar.b - ar.t) * f; ang = rand(-0.18, 0.18); }
+      else { x = ar.r + 10; y = ar.t + (ar.b - ar.t) * f; ang = Math.PI + rand(-0.18, 0.18); }
+      var sp = (160 + Math.min(140, dgElapsed * 2.2));
+      dgBullets.push({
+        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        r: 5.5, color: '#7dffea', kind: 'wave', grazed: false,
+        trail: [[x, y]]
+      });
+    }
+  }
+  function startDodge() {
+    dgPhase = 'playing';
+    dgLives = dgDiff === 'easy' ? 3 : 1;
+    dgInvulnUntil = performance.now() + 900;
+    dgEmp = 1;
+    dgStartT = performance.now();
+    dgElapsed = 0;
+    dgLastHudMs = -1;
+    dgGraze = 0;
+    dgNextMilestone = 0;
+    dgIsNewBest = false;
+    dgShake = 0;
+    dgBullets = []; dgWaves = []; floatTexts = []; particles = [];
+    var ar = dodgeArena();
+    dgPlane.x = ar.cx; dgPlane.y = ar.cy; dgPlane.vx = 0; dgPlane.vy = 0; dgPlane.bank = 0;
+    dgSpawnAt = dgStartT + 320;
+    dgSalvoAt = dgStartT + 9000;
+    dgLastEmpAt = 0;
+    /* opening wave of 4 gentle bullets from corners */
+    for (var e = 0; e < 4; e++) dodgeSpawnBullet({ edge: e, aimed: true, spread: rand(-0.35, 0.35), kind: 'std' });
+    playSound('launch');
+    updatePrompt();
+  }
+  function finishDodge() {
+    if (dgPhase !== 'playing') return;
+    dgPhase = 'done';
+    dgShake = 1;
+    burst(dgPlane.x, dgPlane.y, 130);
+    dgBullets = [];
+    dgWaves = [];
+    recordDodgeScore(dgElapsed);
+    buildDodgeScoreParticles(dgElapsed.toFixed(1));
+    playSound('boom');
+    updatePrompt();
+  }
+  function dodgeEmp() {
+    if (mode !== 'dodge' || dgPhase !== 'playing') return;
+    var now = performance.now();
+    if (now - dgLastEmpAt < 650) return;
+    if (dgEmp <= 0) {
+      addFloatText(dgPlane.x, dgPlane.y - 26, 'EMP 已用完（每 20 秒補充）', '#ff8a75', 16);
+      return;
+    }
+    dgEmp--;
+    dgLastEmpAt = now;
+    var maxR = Math.max(190, Math.min(W, H) * 0.36);
+    dgWaves.push({ x: dgPlane.x, y: dgPlane.y, r: 18, maxR: maxR, life: 1 });
+    var cleared = 0;
+    for (var i = dgBullets.length - 1; i >= 0; i--) {
+      var b = dgBullets[i];
+      var dx = b.x - dgPlane.x, dy = b.y - dgPlane.y;
+      if (dx * dx + dy * dy <= maxR * maxR) {
+        burst(b.x, b.y, 8);
+        dgBullets.splice(i, 1);
+        cleared++;
+      }
+    }
+    addFloatText(dgPlane.x, dgPlane.y - 30, '⚡ EMP 清除 ' + cleared + ' 發！', '#7dffea', 22);
+    playSound('wave');
+    updatePrompt();
+  }
+  function updateDodge(now, dt) {
+    if (dgShake > 0) dgShake = Math.max(0, dgShake - dt * 2.8);
+    if (dgPhase !== 'playing') return;
+    dgElapsed = (now - dgStartT) / 1000;
+    var hudBucket = Math.floor(dgElapsed * 10);
+    if (hudBucket !== dgLastHudMs) { dgLastHudMs = hudBucket; updatePrompt(); }
+
+    /* milestones at 10, 20, 40, 60s */
+    var milestones = [10, 20, 40, 60];
+    if (dgNextMilestone < milestones.length && dgElapsed >= milestones[dgNextMilestone]) {
+      var mSec = milestones[dgNextMilestone];
+      dgNextMilestone++;
+      if (mSec >= 20) dgEmp = Math.min(3, dgEmp + 1);
+      addFloatText(W / 2, dodgeArena().t + 54, '🎉 突破 ' + mSec + ' 秒！' + dodgeTitle(mSec) + (mSec >= 20 ? '（EMP +1）' : ''), '#ffd32a', 24);
+      playSound('win');
+      updatePrompt();
+    }
+
+    var ar = dodgeArena();
+    var prevX = dgPlane.x;
+
+    /* PRIORITY 1: Camera air-hand control (mapped with comfortable edge margin so hand reaches all corners!) */
+    var kx = (dgKeys.ArrowRight || dgKeys.KeyD ? 1 : 0) - (dgKeys.ArrowLeft || dgKeys.KeyA ? 1 : 0);
+    var ky = (dgKeys.ArrowDown || dgKeys.KeyS ? 1 : 0) - (dgKeys.ArrowUp || dgKeys.KeyW ? 1 : 0);
+    if (now - handPos.seenAt < 650) {
+      dgControlMode = 'hand';
+      var mx = Math.max(0, Math.min(1, (handPos.nx - 0.12) / 0.76));
+      var my = Math.max(0, Math.min(1, (handPos.ny - 0.14) / 0.72));
+      var tx = ar.l + 18 + mx * (ar.r - ar.l - 36);
+      var ty = ar.t + 18 + my * (ar.b - ar.t - 36);
+      var followH = Math.min(1, dt * 18);
+      dgPlane.x += (tx - dgPlane.x) * followH;
+      dgPlane.y += (ty - dgPlane.y) * followH;
+    } else if (kx !== 0 || ky !== 0) {
+      /* PRIORITY 2: Keyboard Arrow / WASD (+ Shift precision slow mode) */
+      dgControlMode = 'key';
+      var len = Math.sqrt(kx * kx + ky * ky);
+      var speed = (dgKeys.ShiftLeft || dgKeys.ShiftRight) ? 185 : 370;
+      dgPlane.x += (kx / len) * speed * dt;
+      dgPlane.y += (ky / len) * speed * dt;
+    } else if (pointerPos.active) {
+      /* PRIORITY 3: Mouse / Touch drag */
+      dgControlMode = 'mouse';
+      var followP = Math.min(1, dt * 20);
+      dgPlane.x += (pointerPos.x - dgPlane.x) * followP;
+      dgPlane.y += (pointerPos.y - dgPlane.y) * followP;
+    }
+    dgPlane.x = Math.max(ar.l + 16, Math.min(ar.r - 16, dgPlane.x));
+    dgPlane.y = Math.max(ar.t + 16, Math.min(ar.b - 16, dgPlane.y));
+    var moveDx = (dgPlane.x - prevX) / Math.max(0.008, dt);
+    var targetBank = Math.max(-0.42, Math.min(0.42, moveDx * 0.0012));
+    dgPlane.bank += (targetBank - dgPlane.bank) * Math.min(1, dt * 14);
+
+    /* thruster sparks */
+    if (Math.random() < 0.8) {
+      sparks.push({
+        x: dgPlane.x + rand(-4, 4), y: dgPlane.y + 15,
+        vx: rand(-0.6, 0.6), vy: rand(2.2, 4.5),
+        life: 0.55, decay: 0.055, color: pick(['#4ac8ff', '#7dffea', '#ffffff']), size: rand(1.6, 3.0)
+      });
+    }
+
+    /* spawn escalating neon bullets */
+    var maxBullets = Math.min(95, 18 + Math.floor(dgElapsed * 1.45));
+    var spawnGap = Math.max(95, 420 - dgElapsed * 6.5);
+    if (now >= dgSpawnAt && dgBullets.length < maxBullets) {
+      dodgeSpawnBullet();
+      if (dgElapsed >= 14 && Math.random() < 0.35) dodgeSpawnBullet({ aimed: false });
+      if (dgElapsed >= 30 && Math.random() < 0.45) dodgeSpawnBullet({ kind: 'fast', aimed: true, spread: rand(-0.18, 0.18) });
+      dgSpawnAt = now + spawnGap;
+    }
+    if (dgElapsed >= 10 && now >= dgSalvoAt && dgBullets.length < maxBullets) {
+      dodgeSpawnSalvo();
+      dgSalvoAt = now + Math.max(3600, 7800 - dgElapsed * 70);
+    }
+
+    /* update bullets + collision + graze */
+    var hitCoreR = 5.5;
+    var grazeR = 26;
+    for (var i = dgBullets.length - 1; i >= 0; i--) {
+      var b = dgBullets[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.trail.push([b.x, b.y]);
+      if (b.trail.length > 7) b.trail.shift();
+
+      if (b.x < ar.l - 50 || b.x > ar.r + 50 || b.y < ar.t - 50 || b.y > ar.b + 50) {
+        dgBullets.splice(i, 1);
+        continue;
+      }
+      var dx = b.x - dgPlane.x, dy = b.y - dgPlane.y;
+      var d2 = dx * dx + dy * dy;
+      var hitDist = hitCoreR + b.r * 0.85;
+      if (d2 <= hitDist * hitDist) {
+        if (now < dgInvulnUntil) {
+          dgBullets.splice(i, 1);
+          continue;
+        }
+        dgLives--;
+        dgBullets.splice(i, 1);
+        if (dgLives <= 0) {
+          finishDodge();
+          return;
+        }
+        dgInvulnUntil = now + 1600;
+        dgShake = 0.75;
+        burst(dgPlane.x, dgPlane.y, 45);
+        addFloatText(dgPlane.x, dgPlane.y - 26, '🛡️ 護盾擋下！剩 ' + dgLives + ' 命', '#ff8a75', 20);
+        playSound('hurt');
+        updatePrompt();
+        continue;
+      }
+      if (!b.grazed && d2 <= (grazeR + b.r) * (grazeR + b.r)) {
+        b.grazed = true;
+        dgGraze++;
+        sparks.push({ x: (b.x + dgPlane.x) * 0.5, y: (b.y + dgPlane.y) * 0.5, vx: rand(-2, 2), vy: rand(-2, 2), life: 0.7, decay: 0.045, color: '#7dffea', size: 2.8 });
+        playSound('graze');
+      }
+    }
+
+    for (var w = dgWaves.length - 1; w >= 0; w--) {
+      var wv = dgWaves[w];
+      wv.r += (wv.maxR - wv.r) * Math.min(1, dt * 11) + 180 * dt;
+      wv.life -= dt * 2.2;
+      if (wv.life <= 0) dgWaves.splice(w, 1);
+    }
+  }
+  function drawDodge(now, t) {
+    var ar = dodgeArena();
+    ctx.save();
+    if (dgShake > 0.01) {
+      ctx.translate(rand(-8, 8) * dgShake, rand(-8, 8) * dgShake);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    /* neon flight arena border */
+    ctx.fillStyle = 'rgba(4,12,34,0.38)';
+    ctx.strokeStyle = dgPhase === 'playing' ? 'rgba(74,200,255,0.48)' : 'rgba(74,200,255,0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(ar.l, ar.t, ar.r - ar.l, ar.b - ar.t);
+    ctx.fill(); ctx.stroke();
+
+    if (dgPhase !== 'playing') {
+      /* preview fighter on idle screen */
+      if (dgPhase === 'idle') drawNeonPlane(ar.cx, ar.cy + Math.sin(t * 0.004) * 6, 0, false, t);
+      ctx.restore();
+      return;
+    }
+
+    /* live control mode pill at top-right of arena */
+    var ctrlTxt = dgControlMode === 'hand' ? '📷 相機隔空手控中' : (dgControlMode === 'key' ? '⌨️ 鍵盤操控中（開相機可手控）' : '🖱️ 滑鼠操控中（開相機可手控）');
+    drawCatcherPill(ar.r - 120, ar.t + 22, ctrlTxt, dgControlMode === 'hand' ? 'rgba(16,120,62,0.88)' : 'rgba(13,27,64,0.78)', dgControlMode === 'hand' ? '#7dffea' : 'rgba(74,200,255,0.45)', '#eaf6ff');
+
+    /* EMP shockwaves */
+    for (var w = 0; w < dgWaves.length; w++) {
+      var wv = dgWaves[w];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,255,234,' + Math.max(0, wv.life) + ')';
+      ctx.lineWidth = 6 * wv.life + 1.5;
+      ctx.shadowColor = '#7dffea'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, 6.29); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* neon bullets with motion trails */
+    for (var i = 0; i < dgBullets.length; i++) {
+      var b = dgBullets[i];
+      if (b.trail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = b.color;
+        ctx.lineCap = 'round';
+        for (var k = 1; k < b.trail.length; k++) {
+          ctx.globalAlpha = (k / b.trail.length) * 0.55;
+          ctx.lineWidth = b.r * 1.3 * (k / b.trail.length);
+          ctx.beginPath();
+          ctx.moveTo(b.trail[k - 1][0], b.trail[k - 1][1]);
+          ctx.lineTo(b.trail[k][0], b.trail[k][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.shadowColor = b.color; ctx.shadowBlur = 12;
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.45, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+
+    /* fighter jet */
+    var invuln = now < dgInvulnUntil;
+    drawNeonPlane(dgPlane.x, dgPlane.y, dgPlane.bank, invuln, t);
+    ctx.restore();
+  }
+  function drawNeonPlane(x, y, bank, invuln, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(bank);
+    if (invuln && Math.floor(t / 70) % 2 === 0) ctx.globalAlpha = 0.45;
+    /* graze halo ring */
+    ctx.strokeStyle = dgControlMode === 'hand' ? 'rgba(125,255,234,0.34)' : 'rgba(74,200,255,0.24)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 26, 0, 6.29); ctx.stroke();
+    if (invuln) {
+      ctx.strokeStyle = 'rgba(255,211,42,0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.29); ctx.stroke();
+    }
+    /* twin engine flames */
+    var flH = 11 + Math.sin(t * 0.04) * 4;
+    ctx.fillStyle = '#4ac8ff';
+    ctx.beginPath();
+    ctx.moveTo(-6, 12); ctx.lineTo(-3, 12 + flH); ctx.lineTo(0, 12);
+    ctx.moveTo(0, 12); ctx.lineTo(3, 12 + flH); ctx.lineTo(6, 12);
+    ctx.fill();
+    /* sleek neon wings */
+    ctx.shadowColor = '#4ac8ff'; ctx.shadowBlur = 16;
+    ctx.fillStyle = '#2563eb';
+    ctx.strokeStyle = '#7dffea';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -21);
+    ctx.lineTo(18, 12);
+    ctx.lineTo(7, 9);
+    ctx.lineTo(0, 15);
+    ctx.lineTo(-7, 9);
+    ctx.lineTo(-18, 12);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    /* cockpit highlight */
+    ctx.fillStyle = '#e0f7ff';
+    ctx.beginPath();
+    ctx.moveTo(0, -14); ctx.lineTo(4.5, 2); ctx.lineTo(0, 5); ctx.lineTo(-4.5, 2);
+    ctx.closePath(); ctx.fill();
+    /* clear glowing core hitbox */
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 10;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#ff5e8a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   function rebuild() {
     if (mode === 'free') buildTree();
     else if (mode === 'count') buildCount();
@@ -1413,6 +1905,7 @@
     else if (mode === 'countdown') buildCountdown();
     else if (mode === 'catcher') buildCatcher();
     else if (mode === 'wish') buildWish();
+    else if (mode === 'dodge') buildDodge();
     else buildMultiply();
     var now = performance.now();
     for (var i = 0; i < particles.length; i++) particles[i].delay = now + Math.random() * 120;
@@ -1431,9 +1924,12 @@
     catcherOptionsEl.classList.toggle('show', mode === 'catcher' && scPhase !== 'playing');
     wishOptionsEl.classList.toggle('show', mode === 'wish');
     wishWallEl.classList.toggle('show', mode === 'wish');
+    dodgeOptionsEl.classList.toggle('show', mode === 'dodge' && dgPhase !== 'playing');
+    dodgeBoardEl.classList.toggle('show', mode === 'dodge' && dgPhase !== 'playing');
     if (hintEl) {
       if (mode === 'catcher') hintEl.textContent = '小提示：移動手或滑鼠控制淡金光圈，點一下／握拳捕獲，空白鍵／張手放衝擊波！';
       else if (mode === 'wish') hintEl.textContent = '小提示：握拳、按住按鈕或按住空白鍵蓄力，放開就能發射許願煙火！';
+      else if (mode === 'dodge') hintEl.textContent = '小提示：優先支援 📷 相機隔空手控（握拳起飛／張手放 EMP），也支援方向鍵、WASD 與滑鼠拖曳！';
       else hintEl.textContent = '小提示：按空白鍵、或點一下畫面，也能張手／握拳切換喔！';
     }
     if (mode === 'free') {
@@ -1525,6 +2021,29 @@
       } else {
         promptEl.textContent = '🎇 許願煙火';
         subEl.textContent = '輸入願望與顏色，握拳或按住按鈕蓄力，放開就能在星空排出願望！';
+      }
+    } else if (mode === 'dodge') {
+      if (dgPhase === 'idle') {
+        btnOpen.style.display = 'none';
+        btnFist.style.display = 'none';
+        promptEl.textContent = '✈️ 霓虹戰機閃子彈';
+        subEl.textContent = camStream
+          ? '📷 相機已開啟！對鏡頭移動手掌控制戰機、✊握拳起飛、🖐張手放 EMP 清彈！'
+          : '推薦先按「📷 開啟相機手勢」隔空手控閃彈！也支援方向鍵／WASD 與滑鼠拖曳。';
+        btnAction.textContent = '🚀 開始飛行挑戰'; btnAction.style.display = '';
+      } else if (dgPhase === 'playing') {
+        btnFist.style.display = 'none';
+        btnOpen.textContent = '⚡ 緊急 EMP (' + dgEmp + ')';
+        btnAction.textContent = '⏹ 結束飛行'; btnAction.style.display = '';
+        var hearts = dgDiff === 'easy' ? ('　' + '❤️'.repeat(Math.max(0, dgLives))) : '';
+        promptEl.innerHTML = '⏱ <span class="big-num">' + dgElapsed.toFixed(1) + 's</span>　' + dodgeTitle(dgElapsed) + hearts;
+        subEl.textContent = '擦彈 ✨ ' + dgGraze + '　｜　⚡ EMP 剩餘 ' + dgEmp + '（🖐張手／空白鍵清彈）';
+      } else {
+        btnOpen.style.display = 'none';
+        btnFist.style.display = 'none';
+        promptEl.innerHTML = (dgIsNewBest ? '🎉 新紀錄！' : '💥 撐過 ') + '<span class="big-num">' + dgElapsed.toFixed(2) + '</span> 秒！';
+        subEl.textContent = '獲得稱號【' + dodgeTitle(dgElapsed) + '】｜擦彈 ' + dgGraze + ' 次' + (camStream ? '（✊握拳可立即再戰）' : '');
+        btnAction.textContent = '🔁 再挑戰一次'; btnAction.style.display = '';
       }
     } else {
       var rows = mulFlipped ? mulB : mulA, cols = mulFlipped ? mulA : mulB;
@@ -1686,6 +2205,7 @@
   }
 
   function doOpen() {
+    if (mode === 'dodge') { dodgeEmp(); return; }
     if (mode === 'catcher') { catcherShockwave(); return; }
     if (mode === 'wish') {
       if (wishPhase === 'charging') { wishReleaseCharge(); return; }
@@ -1701,6 +2221,7 @@
     setExploded(true);
   }
   function doFist() {
+    if (mode === 'dodge') { if (dgPhase !== 'playing') startDodge(); return; }
     if (mode === 'catcher') { catcherCapture(); return; }
     if (mode === 'wish') {
       if (wishPhase === 'charging') return;
@@ -1752,6 +2273,11 @@
     setExploded(false);
   }
   function toggle() {
+    if (mode === 'dodge') {
+      if (dgPhase === 'playing') dodgeEmp();
+      else startDodge();
+      return;
+    }
     if (mode === 'catcher') { catcherShockwave(); return; }
     if (mode === 'wish') return;
     if (mode === 'countdown') { if (cdPhase === 'counting' || cdPhase === 'finale') cdFirework(false); return; }
@@ -1760,6 +2286,11 @@
 
   btnAction.addEventListener('click', function () {
     ensureAudio();
+    if (mode === 'dodge') {
+      if (dgPhase === 'playing') finishDodge();
+      else startDodge();
+      return;
+    }
     if (mode === 'catcher') {
       if (scPhase === 'playing') finishCatcher();
       else startCatcher();
@@ -1826,12 +2357,18 @@
     pointerPos.x = e.clientX;
     pointerPos.y = e.clientY;
     pointerPos.active = true;
+    pointerPos.movedAt = performance.now();
   });
   canvas.addEventListener('pointerdown', function (e) {
     ensureAudio();
     pointerPos.x = e.clientX;
     pointerPos.y = e.clientY;
     pointerPos.active = true;
+    pointerPos.movedAt = performance.now();
+    if (mode === 'dodge') {
+      if (dgPhase === 'idle') startDodge();
+      return;
+    }
     if (mode === 'catcher') {
       if (scPhase === 'playing') {
         scCursor.x = e.clientX;
@@ -1866,6 +2403,14 @@
   window.addEventListener('keydown', function (e) {
     var tag = document.activeElement && document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (mode === 'dodge') {
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' ||
+          e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' ||
+          e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        e.preventDefault();
+        dgKeys[e.code] = true;
+      }
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       ensureAudio();
@@ -1877,10 +2422,12 @@
     }
   });
   window.addEventListener('keyup', function (e) {
+    if (dgKeys[e.code]) delete dgKeys[e.code];
     if (e.code === 'Space' && mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'key') {
       wishReleaseCharge();
     }
   });
+  window.addEventListener('blur', function () { dgKeys = {}; });
 
   var tabs = document.querySelectorAll('.tab');
   tabs.forEach(function (tab) {
@@ -1892,6 +2439,7 @@
       cdClearTimers();
       cdPhase = 'idle';
       scPhase = 'idle';
+      dgPhase = 'idle'; dgKeys = {};
       wishPhase = 'idle'; wishCharge = 0; wishChargeSource = null; wishRocket = null;
       gathered = mode !== 'countdown';
       if (mode === 'multiply') { mulFlipped = false; }
@@ -1899,6 +2447,22 @@
       playSound('fist');
     });
   });
+  document.querySelectorAll('.dg-diff-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.dg-diff-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      dgDiff = chip.getAttribute('data-ddiff');
+      updatePrompt();
+    });
+  });
+  if (btnDodgeClear) {
+    btnDodgeClear.addEventListener('click', function () {
+      dgScores = [];
+      saveDodgeScores();
+      renderDodgeBoard();
+      showToast('已清除本機生存排行榜 🏆');
+    });
+  }
   document.querySelectorAll('.sc-time-chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       document.querySelectorAll('.sc-time-chip').forEach(function (c) { c.classList.remove('active'); });
@@ -2019,6 +2583,7 @@
     else if (kind === 'wave') { tone(360, t, 0.12, 0.10); tone(720, t + 0.05, 0.22, 0.10); tone(1080, t + 0.11, 0.26, 0.08); }
     else if (kind === 'charge') { tone(380 + wishCharge * 540, t, 0.14, 0.07); }
     else if (kind === 'launch') { tone(420, t, 0.12, 0.09); tone(660, t + 0.08, 0.16, 0.09); tone(980, t + 0.16, 0.22, 0.09); }
+    else if (kind === 'graze') { tone(1320, t, 0.07, 0.055); }
     else if (kind === 'beep') { tone(660 + (10 - Math.max(1, cdNum)) * 55, t, 0.22, 0.12); }
     else if (kind === 'boom') {
       var dur = 0.55, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
@@ -2155,11 +2720,16 @@
     var now = performance.now();
     if (lm) {
       g = classifyGesture(lm);
-      /* track mirrored palm center for gravity attractor */
-      var px = (1 - (lm[0].x + lm[9].x) * 0.5) * W;
-      var py = ((lm[0].y + lm[9].y) * 0.5) * H;
-      if (now - handPos.seenAt > 600) { handPos.x = px; handPos.y = py; }
-      else { handPos.x += (px - handPos.x) * 0.38; handPos.y += (py - handPos.y) * 0.38; }
+      /* track mirrored palm center for gravity attractor & bullet dodge flight */
+      var nx = 1 - (lm[0].x + lm[9].x) * 0.5;
+      var ny = (lm[0].y + lm[9].y) * 0.5;
+      var px = nx * W;
+      var py = ny * H;
+      if (now - handPos.seenAt > 600) { handPos.x = px; handPos.y = py; handPos.nx = nx; handPos.ny = ny; }
+      else {
+        handPos.x += (px - handPos.x) * 0.42; handPos.y += (py - handPos.y) * 0.42;
+        handPos.nx += (nx - handPos.nx) * 0.42; handPos.ny += (ny - handPos.ny) * 0.42;
+      }
       handPos.seenAt = now;
     }
     drawHandOverlay(lm, g);
@@ -2182,7 +2752,7 @@
       return;
     }
     /* hold the gesture briefly, then fire once per gesture change */
-    var holdMs = (mode === 'catcher') ? 150 : 280;
+    var holdMs = (mode === 'catcher' || mode === 'dodge') ? 160 : 280;
     if ((g === 'open' || g === 'fist') && now - gestureSince > holdMs && gestureFired !== g) {
       gestureFired = g;
       ensureAudio();
@@ -2278,6 +2848,7 @@
     sendFailures = 0;
     setCamStatus('none');
     setCamMsg('③ 辨識開始！對著鏡頭張開手掌 🖐 或握拳 ✊，停一下下就會反應。');
+    if (mode === 'dodge') updatePrompt();
     setTimeout(function () { if (gen === camGen && modelReady) setCamMsg(''); }, 7000);
     if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
     camLoop(gen);
@@ -2382,6 +2953,7 @@
     btnCam.textContent = '📷 開啟相機手勢';
     btnCam.classList.remove('on');
     lastGesture = 'none'; gestureFired = 'none';
+    if (mode === 'dodge') updatePrompt();
   }
 
   function startCamera() {
@@ -2555,6 +3127,7 @@
 
     if (mode === 'catcher') updateCatcher(now, dt);
     else if (mode === 'wish') updateWish(now, dt);
+    else if (mode === 'dodge') updateDodge(now, dt);
 
     var c = center();
     ctx.globalCompositeOperation = 'lighter';
@@ -2567,14 +3140,14 @@
         p.gy = p.tree.y;
         p.depth = 0.55 + 0.45 * (Math.sin(a) * 0.5 + 0.5);
       }
-      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done')) && p.bx != null && gathered) {
+      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done') || (mode === 'dodge' && dgPhase === 'done')) && p.bx != null && gathered) {
         var pulse = 1 + 0.045 * Math.sin(t * 0.006);
         p.gx = c.x + (p.bx - c.x) * pulse;
         p.gy = c.y + (p.by - c.y) * pulse;
       }
       var tx = gathered ? p.gx : p.ex;
       var ty = gathered ? p.gy : p.ey;
-      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done')) && gathered && p.startT != null) {
+      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done') || (mode === 'dodge' && dgPhase === 'done')) && gathered && p.startT != null) {
         /* time-based gather: lands on the digit by wall clock, any frame rate */
         var prog = Math.min(1, Math.max(0, (performance.now() - p.startT) / 650));
         var ease = 1 - Math.pow(1 - prog, 3);
@@ -2634,6 +3207,7 @@
     /* mode overlays */
     if (mode === 'catcher') drawCatcher(t);
     else if (mode === 'wish') drawWish(now, t);
+    else if (mode === 'dodge') drawDodge(now, t);
 
     /* sparks */
     ctx.globalCompositeOperation = 'lighter';
@@ -2682,6 +3256,7 @@
     resizeTimer = setTimeout(function () {
       if (mode === 'catcher' && scPhase === 'playing') return;
       if (mode === 'wish' && wishPhase !== 'idle') return;
+      if (mode === 'dodge' && dgPhase === 'playing') return;
       var wasGathered = gathered;
       rebuild();
       gathered = wasGathered;
@@ -2701,6 +3276,7 @@
   canvas.style.height = H + 'px';
   buildBackground();
   loadWishes();
+  loadDodgeScores();
   rebuild();
   /* opening flourish: tree assembles from scattered particles */
   for (var i = 0; i < particles.length; i++) {
