@@ -346,8 +346,8 @@
   var scCombo = 0, scMaxCombo = 0;
   var scEndTime = 0, scLastSec = -1, scSpawnAt = 0, scLastWaveAt = 0;
   var scCursor = { x: 0, y: 0 };
-  var scPulseFlash = 0, scHurtFlash = 0;
-  var scItems = [], scWaves = [];
+  var scPulseFlash = 0, scHurtFlash = 0, scWaveFlash = 0, scEmptyHintAt = 0;
+  var scItems = [], scWaves = [], scSucking = [];
 
   /* wish firework state */
   var WISH_STORE_KEY = 'gesture_tree_wishes_v1';
@@ -725,6 +725,7 @@
     particles = [];
     scItems = [];
     scWaves = [];
+    scSucking = [];
     floatTexts = [];
     var c = center();
     scCursor.x = pointerPos.active ? pointerPos.x : c.x;
@@ -786,8 +787,8 @@
     scScore = 0; scGain = 0; scPenalty = 0;
     scNormalCaught = 0; scGoldCaught = 0; scMeteorHits = 0;
     scCombo = 0; scMaxCombo = 0;
-    scItems = []; scWaves = []; floatTexts = []; particles = [];
-    scPulseFlash = 0; scHurtFlash = 0;
+    scItems = []; scWaves = []; scSucking = []; floatTexts = []; particles = [];
+    scPulseFlash = 0; scHurtFlash = 0; scWaveFlash = 0; scEmptyHintAt = 0;
     scLastWaveAt = 0;
     var now = performance.now();
     scEndTime = now + scDuration * 1000;
@@ -807,6 +808,7 @@
     scPhase = 'done';
     scItems = [];
     scWaves = [];
+    scSucking = [];
     buildCatcherScoreParticles();
     var c = center();
     burst(c.x, c.y, 120);
@@ -824,17 +826,22 @@
       var hitR = R + it.r * 0.55;
       if (dx * dx + dy * dy <= hitR * hitR) {
         hitAny = true;
+        /* visibly pull the caught item into the palm center */
+        scSucking.push({
+          kind: it.kind, sx: it.x, sy: it.y, x: it.x, y: it.y,
+          r: it.r, color: it.color, rot: it.rot, t: 0, dur: 0.18
+        });
         if (it.kind === 'normal') {
           scScore += 1; scGain += 1; scNormalCaught++;
           scCombo++; if (scCombo > scMaxCombo) scMaxCombo = scCombo;
-          burst(it.x, it.y, 18);
-          addFloatText(it.x, it.y - 8, '+1', '#ffe98a', 22);
+          burst(it.x, it.y, 16);
+          addFloatText(it.x, it.y - 8, '+1', '#ffe98a', 24);
         } else if (it.kind === 'gold') {
           scScore += 5; scGain += 5; scGoldCaught++;
           scCombo++; if (scCombo > scMaxCombo) scMaxCombo = scCombo;
           hitGold = true;
           burst(it.x, it.y, 44);
-          addFloatText(it.x, it.y - 10, '+5 ⭐', '#ffd32a', 30);
+          addFloatText(it.x, it.y - 10, '+5 ⭐', '#ffd32a', 32);
         } else {
           scScore = Math.max(0, scScore - 3);
           scPenalty += 3; scMeteorHits++;
@@ -844,6 +851,13 @@
           addFloatText(it.x, it.y - 10, '-3 ☄️', '#ff6b6b', 28);
         }
         scItems.splice(i, 1);
+      }
+    }
+    if (!hitAny) {
+      var now = performance.now();
+      if (now - scEmptyHintAt > 900) {
+        scEmptyHintAt = now;
+        addFloatText(scCursor.x, scCursor.y - R * 0.55, '先把星星套進圈裡再抓！', '#c9dcff', 18);
       }
     }
     if (hitMeteor) playSound('hurt');
@@ -857,6 +871,7 @@
     var now = performance.now();
     if (now - scLastWaveAt < 450) return;
     scLastWaveAt = now;
+    scWaveFlash = 1;
     var maxR = catcherRadius() * 2.55;
     scWaves.push({ x: scCursor.x, y: scCursor.y, r: 16, maxR: maxR, life: 1 });
     var cleared = 0;
@@ -893,8 +908,9 @@
     scCursor.x += (tx - scCursor.x) * follow;
     scCursor.y += (ty - scCursor.y) * follow;
 
-    if (scPulseFlash > 0) scPulseFlash = Math.max(0, scPulseFlash - dt * 4.5);
-    if (scHurtFlash > 0) scHurtFlash = Math.max(0, scHurtFlash - dt * 2.8);
+    if (scPulseFlash > 0) scPulseFlash = Math.max(0, scPulseFlash - dt * 3.8);
+    if (scHurtFlash > 0) scHurtFlash = Math.max(0, scHurtFlash - dt * 2.6);
+    if (scWaveFlash > 0) scWaveFlash = Math.max(0, scWaveFlash - dt * 3.2);
 
     var maxItems = scDiff === 'easy' ? 15 : 22;
     var spawnGap = scDiff === 'easy' ? 560 : 370;
@@ -906,20 +922,40 @@
     var R = catcherRadius();
     for (var i = scItems.length - 1; i >= 0; i--) {
       var it = scItems[i];
-      /* gentle gravity pull on stars near the golden ring */
+      /* magnetic pull & gentle slowdown when stars enter the catch ring so kids can fist-grab cleanly */
       var dx = scCursor.x - it.x, dy = scCursor.y - it.y;
       var d2 = dx * dx + dy * dy;
-      if (it.kind !== 'meteor' && d2 > 100 && d2 < (R * 1.9) * (R * 1.9)) {
+      if (it.kind !== 'meteor' && d2 > 64 && d2 < (R * 1.85) * (R * 1.85)) {
         var d = Math.sqrt(d2);
-        var pull = (1 - d / (R * 1.9)) * 120 * dt;
+        var inside = d <= R + it.r * 0.55;
+        var pull = (1 - d / (R * 1.85)) * (inside ? 190 : 135) * dt;
         it.vx += (dx / d) * pull;
         it.vy += (dy / d) * pull;
+        if (inside) {
+          var damp = Math.pow(0.45, dt);
+          it.vx *= damp;
+          it.vy *= damp;
+        }
       }
       it.x += it.vx * dt;
       it.y += it.vy * dt;
       it.rot += it.vrot * dt;
       if (it.x < -70 || it.x > W + 70 || it.y < H * 0.08 || it.y > H * 0.90) {
         scItems.splice(i, 1);
+      }
+    }
+    /* animate caught items zipping into the closing palm */
+    for (var k = scSucking.length - 1; k >= 0; k--) {
+      var sk = scSucking[k];
+      sk.t += dt;
+      var p = Math.min(1, sk.t / sk.dur);
+      var ease = p * p;
+      sk.x = sk.sx + (scCursor.x - sk.sx) * ease;
+      sk.y = sk.sy + (scCursor.y - sk.sy) * ease;
+      sk.rot += dt * 10;
+      if (p >= 1) {
+        burst(scCursor.x, scCursor.y, sk.kind === 'gold' ? 24 : 10);
+        scSucking.splice(k, 1);
       }
     }
     for (var w = scWaves.length - 1; w >= 0; w--) {
@@ -959,35 +995,147 @@
     ctx.beginPath(); ctx.arc(-r * 0.26, -r * 0.18, r * 0.20, 0, 6.29); ctx.fill();
     ctx.restore();
   }
+  function drawCatcherPill(x, y, text, bg, border, color) {
+    ctx.save();
+    ctx.font = '900 14.5px "Noto Sans TC", sans-serif';
+    var tw = ctx.measureText(text).width;
+    var pw = tw + 22, ph = 30, rx = x - pw / 2, ry = y - ph / 2, rad = 15;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx + rad, ry);
+    ctx.lineTo(rx + pw - rad, ry);
+    ctx.quadraticCurveTo(rx + pw, ry, rx + pw, ry + rad);
+    ctx.lineTo(rx + pw, ry + ph - rad);
+    ctx.quadraticCurveTo(rx + pw, ry + ph, rx + pw - rad, ry + ph);
+    ctx.lineTo(rx + rad, ry + ph);
+    ctx.quadraticCurveTo(rx, ry + ph, rx, ry + ph - rad);
+    ctx.lineTo(rx, ry + rad);
+    ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
   function drawCatcher(t) {
     if (scPhase !== 'playing') return;
     ctx.globalCompositeOperation = 'source-over';
     var R = catcherRadius();
-    /* pale-gold capture ring around gravity center */
-    var ringR = R * (1 - scPulseFlash * 0.16);
-    var rg = ctx.createRadialGradient(scCursor.x, scCursor.y, ringR * 0.15, scCursor.x, scCursor.y, ringR);
-    if (scHurtFlash > 0.05) {
-      rg.addColorStop(0, 'rgba(255,90,90,' + (0.28 * scHurtFlash) + ')');
-      rg.addColorStop(1, 'rgba(255,90,90,0.03)');
+
+    /* inspect what is currently inside the catch net */
+    var inStars = 0, inMeteors = 0, locked = [];
+    for (var li = 0; li < scItems.length; li++) {
+      var lit = scItems[li];
+      var ldx = lit.x - scCursor.x, ldy = lit.y - scCursor.y;
+      var lhit = R + lit.r * 0.55;
+      if (ldx * ldx + ldy * ldy <= lhit * lhit) {
+        locked.push(lit);
+        if (lit.kind === 'meteor') inMeteors++; else inStars++;
+      }
+    }
+    var hasDanger = inMeteors > 0 || scHurtFlash > 0.05;
+    var hasReady = !hasDanger && inStars > 0;
+
+    /* snapping net animation when grabbing (shrinks sharply then springs back) */
+    var ringR = R * (1 - scPulseFlash * 0.48);
+    var rg = ctx.createRadialGradient(scCursor.x, scCursor.y, ringR * 0.12, scCursor.x, scCursor.y, ringR);
+    if (hasDanger) {
+      rg.addColorStop(0, 'rgba(255,85,75,0.28)');
+      rg.addColorStop(0.75, 'rgba(255,85,75,0.12)');
+      rg.addColorStop(1, 'rgba(255,85,75,0.02)');
+    } else if (hasReady) {
+      rg.addColorStop(0, 'rgba(46,213,115,0.24)');
+      rg.addColorStop(0.65, 'rgba(255,211,42,0.16)');
+      rg.addColorStop(1, 'rgba(255,211,42,0.03)');
     } else {
-      rg.addColorStop(0, 'rgba(255,232,145,' + (0.14 + scPulseFlash * 0.20) + ')');
-      rg.addColorStop(0.75, 'rgba(255,220,120,' + (0.08 + scPulseFlash * 0.12) + ')');
+      rg.addColorStop(0, 'rgba(255,232,145,' + (0.12 + scPulseFlash * 0.22) + ')');
+      rg.addColorStop(0.75, 'rgba(255,220,120,' + (0.06 + scPulseFlash * 0.12) + ')');
       rg.addColorStop(1, 'rgba(255,220,120,0.02)');
     }
     ctx.fillStyle = rg;
     ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, ringR, 0, 6.29); ctx.fill();
 
+    /* energy tether lines connecting locked-on items to palm center */
+    for (var ti = 0; ti < locked.length; ti++) {
+      var target = locked[ti];
+      ctx.save();
+      var isMet = target.kind === 'meteor';
+      ctx.strokeStyle = isMet ? 'rgba(255,107,107,0.85)' : (target.kind === 'gold' ? 'rgba(255,211,42,0.92)' : 'rgba(125,255,190,0.80)');
+      ctx.lineWidth = isMet ? 2.5 : (target.kind === 'gold' ? 3 : 2);
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = t * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(scCursor.x, scCursor.y);
+      ctx.lineTo(target.x, target.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      /* target lock halo around the item itself */
+      ctx.strokeStyle = isMet ? 'rgba(255,95,85,0.95)' : 'rgba(255,228,110,0.95)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, target.r + 7 + Math.sin(t * 0.012) * 2.5, 0, 6.29);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* outer net ring + animated grab brackets when locked on */
     ctx.save();
-    ctx.strokeStyle = scHurtFlash > 0.05 ? 'rgba(255,107,107,0.9)' : 'rgba(255,224,130,' + (0.58 + 0.18 * Math.sin(t * 0.005) + scPulseFlash * 0.25) + ')';
-    ctx.lineWidth = 2.6 + scPulseFlash * 2.5;
-    ctx.setLineDash([10, 7]);
-    ctx.lineDashOffset = -t * 0.03;
+    if (hasDanger) {
+      ctx.strokeStyle = 'rgba(255,107,107,0.95)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([10, 6]);
+      ctx.lineDashOffset = -t * 0.06;
+    } else if (hasReady) {
+      ctx.strokeStyle = 'rgba(255,222,89,0.98)';
+      ctx.lineWidth = 4 + Math.sin(t * 0.012) * 1.2;
+      ctx.shadowColor = '#ffd32a';
+      ctx.shadowBlur = 16;
+    } else {
+      ctx.strokeStyle = 'rgba(255,224,130,' + (0.55 + 0.16 * Math.sin(t * 0.005) + scPulseFlash * 0.35) + ')';
+      ctx.lineWidth = 2.6 + scPulseFlash * 2.5;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = -t * 0.03;
+    }
     ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, ringR, 0, 6.29); ctx.stroke();
     ctx.setLineDash([]);
-    /* gravity core */
-    ctx.fillStyle = 'rgba(255,244,190,0.92)';
-    ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, 5.5, 0, 6.29); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    /* 4 inward claw brackets when stars are ready to grab */
+    if (hasReady) {
+      var br = ringR + 6 - Math.sin(t * 0.012) * 4;
+      ctx.strokeStyle = '#2ed573';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      for (var q = 0; q < 4; q++) {
+        var ba = q * Math.PI / 2 + Math.PI / 4;
+        ctx.beginPath();
+        ctx.arc(scCursor.x, scCursor.y, br, ba - 0.18, ba + 0.18);
+        ctx.stroke();
+      }
+    }
+
+    /* center hand icon showing exact hand state */
+    var handIcon = scPulseFlash > 0.25 ? '✊' : (scWaveFlash > 0.25 ? '🖐' : (hasReady ? '✊' : '✋'));
+    var handScale = scPulseFlash > 0.25 ? 32 : (hasReady ? 28 + Math.sin(t * 0.012) * 3 : 24);
+    ctx.font = Math.round(handScale) + 'px "Noto Sans TC", "Segoe UI Emoji", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = hasDanger ? '#ff5733' : '#ffd32a';
+    ctx.shadowBlur = 12;
+    ctx.fillText(handIcon, scCursor.x, scCursor.y + 1);
     ctx.restore();
+
+    /* contextual action badge right under the ring */
+    var pillY = Math.min(H - 135, scCursor.y + ringR + 22);
+    if (inMeteors > 0) {
+      drawCatcherPill(scCursor.x, pillY, '☄️ 有隕石！🖐 張手擊飛', 'rgba(130,22,18,0.92)', '#ff8a75', '#ffe2dc');
+    } else if (inStars > 0) {
+      drawCatcherPill(scCursor.x, pillY, '✊ 握拳／點一下抓！（×' + inStars + '）', 'rgba(16,120,62,0.94)', '#ffd32a', '#fff9d6');
+    } else {
+      drawCatcherPill(scCursor.x, pillY, '✋ 移動把星星套進圈裡', 'rgba(13,27,64,0.78)', 'rgba(255,224,130,0.45)', '#dbe7ff');
+    }
 
     /* shockwaves */
     for (var w = 0; w < scWaves.length; w++) {
@@ -997,6 +1145,19 @@
       ctx.lineWidth = 5 * wv.life + 1.5;
       ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, 6.29); ctx.stroke();
       ctx.restore();
+    }
+
+    /* items currently getting sucked into the fist */
+    for (var s = 0; s < scSucking.length; s++) {
+      var sk = scSucking[s];
+      var shrink = 1 - Math.min(0.65, (sk.t / sk.dur) * 0.65);
+      ctx.save();
+      ctx.strokeStyle = sk.kind === 'meteor' ? 'rgba(255,107,107,0.8)' : 'rgba(255,230,120,0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sk.sx, sk.sy); ctx.lineTo(sk.x, sk.y); ctx.stroke();
+      ctx.restore();
+      if (sk.kind === 'meteor') drawMeteorShape(sk.x, sk.y, sk.r * shrink, sk.rot);
+      else drawStarShape(sk.x, sk.y, sk.r * shrink, sk.color, 1, sk.rot);
     }
 
     /* stardust & meteors */
@@ -1333,7 +1494,7 @@
         btnOpen.style.display = 'none';
         btnFist.style.display = 'none';
         promptEl.textContent = '🌟 星塵捕手';
-        subEl.textContent = '手或滑鼠當引力中心：普通星 +1、金色大星 +5、隕石 -3（斷連擊），張手放衝擊波！';
+        subEl.textContent = '① 移動✋把星星套進圈裡　② ✊握拳或點擊「收網抓取」（⭐+1 / 🌟+5）　③ ☄️隕石 -3，🖐張手擊飛！';
         btnAction.textContent = '▶ 開始捕獲'; btnAction.style.display = '';
       } else if (scPhase === 'playing') {
         btnOpen.textContent = '🖐 張手衝擊波';
@@ -2021,7 +2182,8 @@
       return;
     }
     /* hold the gesture briefly, then fire once per gesture change */
-    if ((g === 'open' || g === 'fist') && now - gestureSince > 280 && gestureFired !== g) {
+    var holdMs = (mode === 'catcher') ? 150 : 280;
+    if ((g === 'open' || g === 'fist') && now - gestureSince > holdMs && gestureFired !== g) {
       gestureFired = g;
       ensureAudio();
       if (g === 'open') doOpen(); else doFist();
