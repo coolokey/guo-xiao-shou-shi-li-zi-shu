@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>國小手勢粒子樹</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<!-- MediaPipe Hands is loaded on demand when the camera button is pressed,
+     so a slow/blocked CDN can never block the page or the camera prompt. -->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #07122e; color: #fff;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    user-select: none;
+  }
+  #stage { position: fixed; inset: 0; display: block; touch-action: manipulation; cursor: pointer; }
+
+  /* ---------- top tabs ---------- */
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 10px 10px 0; pointer-events: none;
+  }
+  #tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; }
+  .tab {
+    appearance: none; border: 2px solid rgba(255,255,255,.28); cursor: pointer;
+    background: rgba(13,27,64,.72); color: #dbe7ff; backdrop-filter: blur(6px);
+    font: inherit; font-weight: 900; font-size: clamp(15px, 2.4vw, 21px);
+    padding: 9px 18px; border-radius: 999px; min-height: 48px;
+    transition: transform .12s, background .12s, color .12s;
+  }
+  .tab:hover { transform: translateY(-1px); }
+  .tab.active { background: #ffd32a; border-color: #ffd32a; color: #3a2a00; box-shadow: 0 4px 18px rgba(255,211,42,.45); }
+  #prompt {
+    text-align: center; font-weight: 900; line-height: 1.25;
+    font-size: clamp(24px, 4.6vw, 46px); letter-spacing: .02em;
+    text-shadow: 0 2px 14px rgba(0,0,0,.75), 0 0 34px rgba(90,140,255,.35);
+    padding: 2px 14px; max-width: 96vw;
+  }
+  #prompt .big-num { font-family: "Baloo 2", "Noto Sans TC", sans-serif; color: #ffd32a; font-size: 1.25em; }
+  #prompt .en { font-family: "Baloo 2", sans-serif; color: #9fd8ff; font-size: .72em; }
+  #subprompt {
+    text-align: center; font-weight: 700; color: #c9dcff;
+    font-size: clamp(14px, 2.2vw, 20px); text-shadow: 0 1px 8px rgba(0,0,0,.8); padding: 0 14px;
+  }
+
+  /* ---------- free-mode options ---------- */
+  #bottomArea {
+    position: fixed; z-index: 10; left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+    padding-top: 26px;
+    background: linear-gradient(transparent, rgba(4,10,30,.85) 30%);
+    pointer-events: none;
+  }
+  #bottomArea > * { pointer-events: auto; }
+  #options {
+    display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; padding: 0 10px;
+  }
+  #options.show { display: flex; }
+  #options .lbl { font-weight: 900; color: #c9dcff; font-size: 15px; text-shadow: 0 1px 6px #000; }
+  .chip {
+    appearance: none; cursor: pointer; font: inherit; font-weight: 900; font-size: 15px;
+    border: 2px solid rgba(255,255,255,.3); background: rgba(13,27,64,.72); color: #dbe7ff;
+    padding: 7px 14px; border-radius: 999px; min-height: 40px; backdrop-filter: blur(6px);
+  }
+  .chip.active { background: #fff; color: #12265c; border-color: #fff; }
+
+  /* ---------- bottom controls ---------- */
+  #controls {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;
+    padding: 0 12px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  .big-btn {
+    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 900;
+    font-size: clamp(19px, 3vw, 26px); padding: 14px 30px; border-radius: 999px; min-height: 60px;
+    transition: transform .1s, filter .1s; color: #fff;
+  }
+  .big-btn:active { transform: scale(.95); }
+  #btnOpen { background: linear-gradient(180deg,#ff7a59,#f0442e); box-shadow: 0 6px 22px rgba(240,68,46,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+  #btnFist { background: linear-gradient(180deg,#2ed573,#12a150); box-shadow: 0 6px 22px rgba(18,161,80,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+  #btnAction { background: linear-gradient(180deg,#4a7dff,#2456d6); box-shadow: 0 6px 22px rgba(36,86,214,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+  .small-btn {
+    appearance: none; cursor: pointer; font: inherit; font-weight: 900; font-size: 16px;
+    border: 2px solid rgba(255,255,255,.35); background: rgba(13,27,64,.78); color: #e6efff;
+    padding: 11px 18px; border-radius: 999px; min-height: 52px; backdrop-filter: blur(6px);
+    transition: transform .1s;
+  }
+  .small-btn:active { transform: scale(.95); }
+  .small-btn.on { background: #ffd32a; border-color: #ffd32a; color: #3a2a00; }
+  #hint {
+    position: fixed; z-index: 9; left: 12px; bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    font-size: 13px; font-weight: 700; color: rgba(201,220,255,.85); text-shadow: 0 1px 6px #000; max-width: 300px; line-height: 1.5;
+  }
+
+  /* ---------- camera preview ---------- */
+  #camBox {
+    position: fixed; z-index: 11; right: 12px;
+    bottom: calc(150px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: 200px; display: none; flex-direction: column; gap: 6px; align-items: stretch;
+  }
+  #camBox.show { display: flex; }
+  #camPreviewWrap {
+    position: relative; width: 200px; height: 150px; border-radius: 16px; overflow: hidden;
+    border: 3px solid rgba(255,255,255,.55); background: #0a173a;
+    box-shadow: 0 8px 26px rgba(0,0,0,.55); cursor: pointer;
+  }
+  #camVideo, #camOverlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1);
+  }
+  #camVideo { object-fit: cover; display: block; }
+  #camOverlay { pointer-events: none; display: block; }
+  #camStatus {
+    text-align: center; font-weight: 900; font-size: 17px; padding: 7px 6px; border-radius: 999px;
+    background: rgba(13,27,64,.85); border: 2px solid rgba(255,255,255,.3);
+  }
+  #camStatus.open { background: #f0442e; border-color: #ffb3a3; }
+  #camStatus.fist { background: #12a150; border-color: #9ff0c2; }
+  #camStatus.busy { background: #8a6d00; border-color: #ffd32a; }
+  #camMsg {
+    display: none; font-weight: 700; font-size: 13.5px; line-height: 1.55;
+    padding: 9px 11px; border-radius: 14px; color: #e6efff;
+    background: rgba(10,22,54,.92); border: 2px solid rgba(255,255,255,.3);
+    box-shadow: 0 8px 26px rgba(0,0,0,.5);
+  }
+  #camMsg.show { display: block; }
+  #camMsg.err { border-color: #ff8a75; background: rgba(64,16,10,.94); }
+  #btnCamRetry {
+    display: none; appearance: none; cursor: pointer; font: inherit; font-weight: 900; font-size: 15px;
+    border: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px;
+    background: #ffd32a; color: #3a2a00; box-shadow: 0 4px 16px rgba(255,211,42,.4);
+  }
+  #btnCamRetry.show { display: block; }
+  #privacy {
+    position: fixed; z-index: 9; right: 12px; top: 10px; max-width: 230px; text-align: right;
+    font-size: 12.5px; font-weight: 700; color: rgba(201,220,255,.8); text-shadow: 0 1px 6px #000; line-height: 1.5;
+  }
+  #toast {
+    position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(.95);
+    background: rgba(10,22,54,.95); border: 3px solid #ffd32a; border-radius: 22px;
+    padding: 22px 30px; font-size: clamp(18px,3vw,24px); font-weight: 900; text-align: center;
+    max-width: min(560px, 92vw); line-height: 1.55; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+  @media (max-width: 640px) {
+    #privacy { position: static; max-width: none; text-align: center; font-size: 12px; padding: 0 10px; }
+    #hint { display: none; }
+    #camBox { width: 152px; bottom: calc(325px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #camPreviewWrap { width: 152px; height: 114px; }
+    .big-btn { padding: 12px 20px; min-height: 56px; }
+    .tab { padding: 8px 13px; min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tab, .big-btn, .small-btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="粒子畫面，點一下可以張手炸開或握拳聚合"></canvas>
+
+<div id="topbar">
+  <nav id="tabs" aria-label="教學模式">
+    <button class="tab active" data-mode="free">🎄 自由玩</button>
+    <button class="tab" data-mode="count">⭐ 數星星</button>
+    <button class="tab" data-mode="shape">🔷 變形狀</button>
+    <button class="tab" data-mode="multiply">✖️ 乘法陣列</button>
+    <button class="tab" data-mode="countdown">🎆 跨年倒數</button>
+  </nav>
+  <div id="prompt"></div>
+  <div id="subprompt"></div>
+</div>
+
+<div id="bottomArea">
+<div id="privacy">📷 相機影像只在這台裝置上處理，不會上傳、也不會存起來。</div>
+<div id="options" aria-label="自由玩選項">
+  <span class="lbl">顏色</span>
+  <button class="chip theme-chip active" data-theme="xmas">🎄 聖誕紅綠</button>
+  <button class="chip theme-chip" data-theme="rainbow">🌈 彩虹</button>
+  <button class="chip theme-chip" data-theme="ice">❄️ 冰雪藍</button>
+  <button class="chip theme-chip" data-theme="gold">✨ 金色</button>
+  <span class="lbl">粒子</span>
+  <button class="chip count-chip" data-count="650">少</button>
+  <button class="chip count-chip active" data-count="1300">中</button>
+  <button class="chip count-chip" data-count="2200">多</button>
+</div>
+
+<div id="hint">小提示：按空白鍵、或點一下畫面，也能張手／握拳切換喔！</div>
+
+<div id="camBox">
+  <div id="camPreviewWrap" title="若畫面暫停，點一下可繼續播放">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camOverlay" width="200" height="150"></canvas>
+  </div>
+  <div id="camStatus">👀 沒看到手</div>
+  <div id="camMsg" role="status"></div>
+  <button id="btnCamRetry" type="button">🔁 重試</button>
+</div>
+
+<div id="controls">
+  <button class="big-btn" id="btnOpen">🖐 張手炸開</button>
+  <button class="big-btn" id="btnFist">✊ 握拳聚合</button>
+  <button class="big-btn" id="btnAction" style="display:none"></button>
+  <button class="big-btn" id="btnAction2" style="display:none;background:linear-gradient(180deg,#b06ab3,#7b2d8b);box-shadow:0 6px 22px rgba(123,45,139,.5), inset 0 2px 0 rgba(255,255,255,.35)"></button>
+  <button class="small-btn" id="btnCam">📷 開啟相機手勢</button>
+  <button class="small-btn" id="btnSound" aria-label="聲音開關">🔊</button>
+  <button class="small-btn" id="btnFull" aria-label="全螢幕">⛶ 全螢幕</button>
+</div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var promptEl = document.getElementById('prompt');
+  var subEl = document.getElementById('subprompt');
+  var optionsEl = document.getElementById('options');
+  var btnAction = document.getElementById('btnAction');
+  var btnAction2 = document.getElementById('btnAction2');
+  var toastEl = document.getElementById('toast');
+
+  var W = 0, H = 0, DPR = 1;
+  var mode = 'free';           // free | count | shape | multiply
+  var gathered = true;         // true = 聚合形狀, false = 炸開
+  var particles = [];
+  var sparks = [];
+  var bgStars = [];
+  var snow = [];
+  var theme = 'xmas';
+  var freeCount = 1300;
+  var soundOn = true;
+  var audioCtx = null;
+  var treeAngle = 0;
+  var startTime = performance.now();
+
+  /* mode state */
+  var countN = 0, countAnswerShown = false, countReady = true;
+  var shapeIdx = 0;
+  var SHAPES = [
+    { id: 'circle',   zh: '圓形',   en: 'Circle',   color: '#4ac8ff' },
+    { id: 'triangle', zh: '三角形', en: 'Triangle', color: '#2ed573' },
+    { id: 'square',   zh: '正方形', en: 'Square',   color: '#ffa502' },
+    { id: 'star',     zh: '星形',   en: 'Star',     color: '#ffd32a' },
+    { id: 'heart',    zh: '愛心',   en: 'Heart',    color: '#ff5e8a' }
+  ];
+  var mulA = 3, mulB = 4, mulFlipped = false;
+  var cdPhase = 'idle';        // idle | waiting | counting | finale | done
+  var cdNum = 10, cdTimeout = null, cdWaitTimer = null, cdBoostUntil = 0, cdWaitText = '';
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function center() { return { x: W / 2, y: H * (W < H ? 0.44 : 0.53) }; }
+  function shapeR() { return Math.min(W * 0.40, H * 0.30); }
+
+  /* ---------------- sprites (pre-rendered glow dots) ---------------- */
+  var spriteCache = {};
+  function sprite(color) {
+    if (spriteCache[color]) return spriteCache[color];
+    var s = 64, c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    var g = c.getContext('2d');
+    var grad = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.22, color);
+    grad.addColorStop(0.55, color + '55');
+    grad.addColorStop(1, color + '00');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+    spriteCache[color] = c;
+    return c;
+  }
+  function hslSprite(h) {
+    var key = 'hsl' + Math.round(h / 15) * 15;
+    if (spriteCache[key]) return spriteCache[key];
+    var s = 64, c = document.createElement('canvas');
+    c.width = s; c.height = s;
+    var g = c.getContext('2d');
+    var grad = g.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.22, 'hsl(' + h + ',95%,65%)');
+    grad.addColorStop(0.55, 'hsla(' + h + ',95%,60%,0.33)');
+    grad.addColorStop(1, 'hsla(' + h + ',95%,60%,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+    spriteCache[key] = c;
+    return c;
+  }
+
+  /* ---------------- particle factory ---------------- */
+  function makeParticle(gx, gy, color, size, opts) {
+    opts = opts || {};
+    var c = center();
+    var ang = Math.random() * Math.PI * 2;
+    var rad = Math.pow(Math.random(), 0.6);
+    var ex = c.x + Math.cos(ang) * rad * Math.min(W * 0.46, H * 0.62);
+    var ey = c.y + Math.sin(ang) * rad * Math.min(H * 0.34, W * 0.40);
+    return {
+      x: gx, y: gy, vx: 0, vy: 0,
+      gx: gx, gy: gy, ex: ex, ey: ey,
+      color: color, size: size,
+      k: rand(0.030, 0.062), damp: 0.845,
+      delay: 0, phase: Math.random() * Math.PI * 2,
+      tw: rand(1.2, 3.2),
+      depth: opts.depth != null ? opts.depth : 1,
+      tree: opts.tree || null,       // {r, h, a} for rotating tree
+      star: !!opts.star,             // draw as big star (count mode)
+      dot: !!opts.dot,               // draw as solid dot (multiply mode)
+      idx: opts.idx || 0
+    };
+  }
+
+  var THEMES = {
+    xmas:    { main: ['#2ee66b', '#19b857', '#7dff9a', '#0f9d58'], accent: ['#ff4757', '#ffd32a', '#ffffff', '#ff9f43'] },
+    ice:     { main: ['#4ac8ff', '#2e9bff', '#a8ecff', '#ffffff'], accent: ['#c39bff', '#ffffff', '#7dffea'] },
+    gold:    { main: ['#ffd32a', '#ffb502', '#ffe98a', '#f39c12'], accent: ['#ffffff', '#ff9f43', '#fff3b0'] },
+    rainbow: null
+  };
+  function themeColor() {
+    if (theme === 'rainbow') return { hue: Math.random() * 360 };
+    var t = THEMES[theme];
+    return { color: Math.random() < 0.20 ? pick(t.accent) : pick(t.main) };
+  }
+
+  /* ---------------- shape builders ---------------- */
+  function buildTree() {
+    particles = [];
+    var c = center();
+    var treeH = W < H ? Math.min(H * 0.38, W * 1.0) : Math.min(H * 0.56, W * 0.95);
+    var treeW = treeH * (W < H ? 0.66 : 0.42);
+    var topY = c.y - treeH / 2;
+    var n = freeCount;
+    for (var i = 0; i < n; i++) {
+      var p;
+      if (i < n * 0.055) {
+        /* trunk */
+        var tx = c.x + rand(-treeW * 0.09, treeW * 0.09);
+        var ty = c.y + treeH / 2 + rand(0, treeH * 0.10);
+        p = makeParticle(tx, ty, pick(['#b06a35', '#8a4f24', '#cd8448']), rand(3.2, 5.2));
+      } else {
+        var t = Math.pow(Math.random(), 0.82);        // 0 top .. 1 bottom
+        var y = topY + t * treeH;
+        var r = treeW * (0.06 + 0.94 * t) * Math.sqrt(Math.random());
+        var a = Math.random() * Math.PI * 2;
+        var col = themeColor();
+        p = makeParticle(c.x + Math.cos(a) * r, y, col.color || '#ffffff', rand(2.6, 5.4),
+          { tree: { r: r, y: y, a: a } });
+        if (col.hue != null) p.hue = col.hue;
+      }
+      particles.push(p);
+    }
+    /* tree-top star particle */
+    var star = makeParticle(c.x, topY - treeH * 0.045, '#ffd32a', 15, { star: true, tree: { r: 0, y: topY - treeH * 0.045, a: 0 } });
+    star.isTopStar = true;
+    particles.push(star);
+  }
+
+  function buildCount() {
+    particles = [];
+    var c = center();
+    countN = 5 + Math.floor(Math.random() * 16);      // 5..20
+    countAnswerShown = false;
+    /* scatter positions kept apart so kids can count */
+    var pts = [];
+    var tries = 0;
+    var minD = Math.min(W, H) * 0.115;
+    while (pts.length < countN && tries < 4000) {
+      tries++;
+      var x = rand(W * 0.10, W * 0.90);
+      var y = rand(H * 0.24, H * 0.76);
+      var ok = true;
+      for (var i = 0; i < pts.length; i++) {
+        var dx = pts[i].x - x, dy = pts[i].y - y;
+        if (dx * dx + dy * dy < minD * minD) { ok = false; break; }
+      }
+      if (ok) pts.push({ x: x, y: y });
+    }
+    while (pts.length < countN) pts.push({ x: rand(W * 0.12, W * 0.88), y: rand(H * 0.26, H * 0.74) });
+    for (var j = 0; j < countN; j++) {
+      var p = makeParticle(c.x + rand(-26, 26), c.y + rand(-26, 26),
+        pick(['#ffd32a', '#ffe98a', '#ffb502']), rand(17, 23), { star: true, idx: j });
+      p.ex = pts[j].x; p.ey = pts[j].y;
+      particles.push(p);
+    }
+  }
+
+  function pointInPoly(x, y, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function starPoly(R) {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var r = i % 2 === 0 ? R : R * 0.46;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    return pts;
+  }
+  function shapePoint(id, R) {
+    var x, y, a, r;
+    if (id === 'circle') {
+      a = Math.random() * Math.PI * 2; r = R * Math.sqrt(Math.random());
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    }
+    if (id === 'square') {
+      var s = R * 0.86;
+      return [rand(-s, s), rand(-s, s)];
+    }
+    if (id === 'triangle') {
+      var v = [[0, -R], [-R * 0.95, R * 0.78], [R * 0.95, R * 0.78]];
+      var u = Math.random(), w = Math.random();
+      if (u + w > 1) { u = 1 - u; w = 1 - w; }
+      return [v[0][0] + u * (v[1][0] - v[0][0]) + w * (v[2][0] - v[0][0]),
+              v[0][1] + u * (v[1][1] - v[0][1]) + w * (v[2][1] - v[0][1])];
+    }
+    if (id === 'star') {
+      var poly = starPoly(R);
+      for (var i = 0; i < 60; i++) {
+        x = rand(-R, R); y = rand(-R, R);
+        if (pointInPoly(x, y, poly)) return [x, y];
+      }
+      return [0, 0];
+    }
+    /* heart: implicit curve rejection */
+    for (var j = 0; j < 80; j++) {
+      x = rand(-1.25, 1.25); y = rand(-1.25, 1.35);
+      var q = x * x + y * y - 1;
+      if (q * q * q - x * x * y * y * y <= 0) return [x * R * 0.82, -y * R * 0.82 + R * 0.08];
+    }
+    return [0, 0];
+  }
+  function shapeOutline(id, R, t) {  // t in 0..1 around the outline
+    var a = t * Math.PI * 2;
+    if (id === 'circle') return [Math.cos(a) * R, Math.sin(a) * R];
+    if (id === 'heart') {
+      var hx = 16 * Math.pow(Math.sin(a), 3);
+      var hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+      return [hx / 17 * R, -hy / 17 * R + R * 0.05];
+    }
+    var poly;
+    if (id === 'square') { var s = R * 0.86; poly = [[-s,-s],[s,-s],[s,s],[-s,s]]; }
+    else if (id === 'triangle') poly = [[0,-R],[-R*0.95,R*0.78],[R*0.95,R*0.78]];
+    else poly = starPoly(R);
+    var seg = t * poly.length, i = Math.floor(seg) % poly.length, f = seg - Math.floor(seg);
+    var p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+    return [p1[0] + (p2[0] - p1[0]) * f, p1[1] + (p2[1] - p1[1]) * f];
+  }
+  function buildShape() {
+    particles = [];
+    var c = center(), R = shapeR();
+    var shape = SHAPES[shapeIdx];
+    var palette = [shape.color, '#ffffff', shape.color, shape.color];
+    var n = 950;
+    for (var i = 0; i < n; i++) {
+      var pt = (i < n * 0.30) ? shapeOutline(shape.id, R, i / (n * 0.30)) : shapePoint(shape.id, R);
+      var jitter = i < n * 0.30 ? 2.5 : 0;
+      particles.push(makeParticle(
+        c.x + pt[0] + rand(-jitter, jitter), c.y + pt[1] + rand(-jitter, jitter),
+        pick(palette), rand(2.8, 5.2)));
+    }
+  }
+
+  function buildMultiply() {
+    particles = [];
+    var rows = mulFlipped ? mulB : mulA;
+    var cols = mulFlipped ? mulA : mulB;
+    var c = center();
+    var areaW = Math.min(W * 0.72, 760), areaH = Math.min(H * 0.46, 460);
+    var gap = Math.min(areaW / cols, areaH / rows);
+    var dotR = Math.max(13, Math.min(34, gap * 0.34));
+    var rowColors = ['#ff6b81', '#ffa502', '#2ed573', '#4ac8ff', '#c39bff', '#ffd32a', '#ff9f43', '#7dffea', '#ff5e8a'];
+    for (var r = 0; r < rows; r++) {
+      for (var col = 0; col < cols; col++) {
+        var x = c.x + (col - (cols - 1) / 2) * gap;
+        var y = c.y + (r - (rows - 1) / 2) * gap;
+        var p = makeParticle(x, y, rowColors[r % rowColors.length], dotR, { dot: true, idx: r * cols + col });
+        particles.push(p);
+      }
+    }
+  }
+
+  function buildCountdown() {
+    particles = [];
+    var c = center();
+    for (var i = 0; i < 1700; i++) {
+      var p = makeParticle(c.x + rand(-W * 0.4, W * 0.4), c.y + rand(-H * 0.3, H * 0.3), '#ffffff', rand(2.6, 5.0));
+      p.hue = Math.random() * 360;
+      p.k = rand(0.09, 0.15); p.damp = rand(0.68, 0.78);
+      p.bx = p.gx; p.by = p.gy;
+      particles.push(p);
+    }
+  }
+  var DIGIT_MATRIX = {
+    '0': ['01110','10001','10011','10101','11001','10001','01110'],
+    '1': ['00100','01100','00100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00001','00010','00100','01000','11111'],
+    '3': ['11111','00010','00100','00010','00001','10001','01110'],
+    '4': ['00010','00110','01010','10010','11111','00010','00010'],
+    '5': ['11111','10000','11110','00001','00001','10001','01110'],
+    '6': ['00110','01000','10000','11110','10001','10001','01110'],
+    '7': ['11111','00001','00010','00100','01000','01000','01000'],
+    '8': ['01110','10001','10001','01110','10001','10001','01110'],
+    '9': ['01110','10001','10001','01111','00001','00010','01100']
+  };
+  function matrixPoints(text, maxW, maxH) {
+    var cols = text.length * 6 - 1, rows = 7;
+    var cell = Math.min(maxW / cols, maxH / rows);
+    var c = center();
+    var x0 = c.x - cols * cell / 2, y0 = c.y - rows * cell / 2;
+    var lit = [];
+    for (var ci = 0; ci < text.length; ci++) {
+      var glyph = DIGIT_MATRIX[text[ci]];
+      if (!glyph) continue;
+      for (var r = 0; r < rows; r++) {
+        for (var col = 0; col < 5; col++) {
+          if (glyph[r][col] === '1') lit.push([x0 + (ci * 6 + col + 0.5) * cell, y0 + (r + 0.5) * cell]);
+        }
+      }
+    }
+    var pts = [];
+    for (var i = 0; i < 2400 && lit.length; i++) {
+      var cellPt = lit[Math.floor(Math.random() * lit.length)];
+      pts.push([cellPt[0] + rand(-cell * 0.42, cell * 0.42), cellPt[1] + rand(-cell * 0.42, cell * 0.42)]);
+    }
+    return pts;
+  }
+  function setDigitTarget(text, scale) {
+    var pts = matrixPoints(text, W * 0.88, H * 0.60 * scale);
+    if (!pts.length) return;
+    var now = performance.now();
+    for (var i = 0; i < particles.length; i++) {
+      var pt = pts[i % pts.length];
+      particles[i].bx = pt[0]; particles[i].by = pt[1];
+      particles[i].gx = pt[0]; particles[i].gy = pt[1];
+      particles[i].sx = particles[i].x; particles[i].sy = particles[i].y;
+      particles[i].startT = now + Math.random() * 90;
+      particles[i].delay = particles[i].startT;
+    }
+  }
+
+  function rebuild() {
+    if (mode === 'free') buildTree();
+    else if (mode === 'count') buildCount();
+    else if (mode === 'shape') buildShape();
+    else if (mode === 'countdown') buildCountdown();
+    else buildMultiply();
+    var now = performance.now();
+    for (var i = 0; i < particles.length; i++) particles[i].delay = now + Math.random() * 120;
+    updatePrompt();
+  }
+
+  /* ---------------- prompt / UI text ---------------- */
+  function updatePrompt() {
+    btnAction.style.display = 'none';
+    btnAction2.style.display = 'none';
+    optionsEl.classList.toggle('show', mode === 'free');
+    if (mode === 'free') {
+      promptEl.innerHTML = gathered ? '🎄 粒子聖誕樹' : '🎆 煙火星空！';
+      subEl.textContent = gathered ? '張開手掌，讓粒子炸開變煙火！' : '握起拳頭，粒子會飛回來變成樹！';
+      btnAction.textContent = '🎲 隨機煙火';
+      btnAction.style.display = '';
+    } else if (mode === 'count') {
+      btnAction.textContent = '👀 看答案';
+      btnAction.style.display = '';
+      if (!gathered && countAnswerShown) {
+        promptEl.innerHTML = '一共有 <span class="big-num">' + countN + '</span> 顆星星！⭐';
+        subEl.textContent = '握拳把星星收回來，再玩下一題。';
+      } else if (!gathered) {
+        promptEl.textContent = '⭐ 數數看，有幾顆星星？';
+        subEl.textContent = '用手指一顆一顆數，數完按「看答案」。';
+      } else {
+        promptEl.textContent = '⭐ 星星躲起來了！';
+        subEl.textContent = '張開手掌，把星星放出來數一數。';
+      }
+    } else if (mode === 'shape') {
+      var s = SHAPES[shapeIdx];
+      btnAction.textContent = '⏭ 下一個形狀';
+      btnAction.style.display = '';
+      if (gathered) {
+        promptEl.innerHTML = s.zh + ' <span class="en">' + s.en + '</span>';
+        subEl.textContent = '張手打散，再握拳，看看會變成什麼形狀！';
+      } else {
+        promptEl.textContent = '💥 打散了！猜猜看…';
+        subEl.textContent = '握起拳頭，粒子會聚合成下一個形狀。';
+      }
+    } else if (mode === 'countdown') {
+      if (cdPhase === 'idle') {
+        promptEl.textContent = '🎆 跨年倒數';
+        subEl.textContent = '粒子會變成大數字，10、9、8…一起倒數迎接 2027！';
+        btnAction.textContent = '▶ 開始 10 秒倒數'; btnAction.style.display = '';
+        btnAction2.textContent = '🌙 等到午夜自動倒數'; btnAction2.style.display = '';
+      } else if (cdPhase === 'waiting') {
+        promptEl.innerHTML = '🌙 距離午夜還有 <span class="big-num">' + cdWaitText + '</span>';
+        subEl.textContent = '23:59:50 會自動開始倒數，先把手準備好！';
+        btnAction.textContent = '▶ 現在就開始'; btnAction.style.display = '';
+        btnAction2.textContent = '✖ 取消等待'; btnAction2.style.display = '';
+      } else if (cdPhase === 'counting') {
+        promptEl.innerHTML = '<span class="big-num">' + cdNum + '</span>';
+        subEl.textContent = '跟著一起喊！張手放煙火、握拳加速聚合 🎆';
+        btnAction.textContent = '🎆 放煙火'; btnAction.style.display = '';
+      } else if (cdPhase === 'finale') {
+        promptEl.textContent = '🎆🎇🎆';
+        subEl.textContent = '新年煙火大爆發！';
+      } else {
+        promptEl.innerHTML = '🎉 <span class="big-num">2027</span> 新年快樂！';
+        subEl.textContent = '2027 是質數，獨一無二的一年 ✨';
+        btnAction.textContent = '🔁 再倒數一次'; btnAction.style.display = '';
+        btnAction2.textContent = '🌙 等到午夜自動倒數'; btnAction2.style.display = '';
+      }
+    } else {
+      var rows = mulFlipped ? mulB : mulA, cols = mulFlipped ? mulA : mulB;
+      btnAction.textContent = '🎲 下一題';
+      btnAction.style.display = '';
+      if (gathered && mulFlipped) {
+        promptEl.innerHTML = '<span class="big-num">' + mulA + ' × ' + mulB + ' ＝ ' + mulB + ' × ' + mulA + '</span>';
+        subEl.textContent = '轉個方向排，答案一樣是 ' + (mulA * mulB) + '！🎉';
+      } else if (gathered) {
+        promptEl.innerHTML = '<span class="big-num">' + rows + ' 排 × 每排 ' + cols + ' 顆</span>';
+        subEl.textContent = '一共幾顆？張手打散，再握拳換個方向排排看！';
+      } else {
+        promptEl.textContent = '💥 打散了！';
+        subEl.textContent = '握拳重組：' + cols + ' 排 × 每排 ' + rows + ' 顆，會變多還是變少？';
+      }
+    }
+  }
+
+  /* ---------------- countdown flow ---------------- */
+  function cdClearTimers() {
+    if (cdTimeout) { clearTimeout(cdTimeout); cdTimeout = null; }
+    if (cdWaitTimer) { clearInterval(cdWaitTimer); cdWaitTimer = null; }
+  }
+  function cdFirework(big) {
+    var n = big ? 5 : 2;
+    for (var i = 0; i < n; i++) {
+      burst(rand(W * 0.15, W * 0.85), rand(H * 0.15, H * 0.55), big ? 130 : 80);
+    }
+    playSound('boom');
+  }
+  function cdShowNumber() {
+    if (mode !== 'countdown') return;
+    var progress = (10 - cdNum) / 9;                    // 0 .. 1
+    var hue = (210 - progress * 190 + 360) % 360;        // blue -> gold/red, brighter
+    for (var i = 0; i < particles.length; i++) particles[i].hue = (hue + rand(-28, 28) + 360) % 360;
+    setDigitTarget(String(cdNum), 0.82 + progress * 0.34);
+    gathered = true;
+    playSound('beep');
+    updatePrompt();
+    cdTimeout = setTimeout(function () {
+      if (mode !== 'countdown') return;
+      gathered = false;
+      var now = performance.now();
+      for (var j = 0; j < particles.length; j++) {
+        var c = center();
+        var ang = Math.random() * Math.PI * 2;
+        var rad = Math.pow(Math.random(), 0.5);
+        particles[j].ex = c.x + Math.cos(ang) * rad * Math.min(W * 0.48, H * 0.66);
+        particles[j].ey = c.y + Math.sin(ang) * rad * Math.min(H * 0.36, W * 0.44);
+        particles[j].delay = now + Math.random() * 70;
+      }
+      cdFirework(cdNum <= 3);
+      cdNum--;
+      if (cdNum >= 1) {
+        cdTimeout = setTimeout(cdShowNumber, 480);
+      } else {
+        cdTimeout = setTimeout(cdFinale, 520);
+      }
+    }, 760);
+  }
+  function cdFinale() {
+    if (mode !== 'countdown') return;
+    cdPhase = 'finale';
+    updatePrompt();
+    playSound('win');
+    var shots = 0;
+    var iv = setInterval(function () {
+      if (mode !== 'countdown' || cdPhase !== 'finale') { clearInterval(iv); return; }
+      cdFirework(true);
+      /* colourful particle rain */
+      for (var i = 0; i < particles.length; i++) {
+        particles[i].hue = Math.random() * 360;
+        particles[i].ex = rand(W * 0.04, W * 0.96);
+        particles[i].ey = rand(H * 0.10, H * 0.82);
+        particles[i].delay = performance.now() + Math.random() * 120;
+      }
+      gathered = false;
+      shots++;
+      if (shots >= 7) {
+        clearInterval(iv);
+        cdTimeout = setTimeout(function () {
+          if (mode !== 'countdown') return;
+          for (var j = 0; j < particles.length; j++) particles[j].hue = (45 + rand(-25, 25) + 360) % 360;
+          setDigitTarget('2027', 1.0);
+          gathered = true;
+          cdPhase = 'done';
+          playSound('win');
+          updatePrompt();
+        }, 900);
+      }
+    }, 340);
+  }
+  function startCountdown(fromNum) {
+    cdClearTimers();
+    cdPhase = 'counting';
+    cdNum = fromNum || 10;
+    if (!particles.length || particles.length < 500) buildCountdown();
+    cdShowNumber();
+  }
+  function fmtWait(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    function pad(v) { return (v < 10 ? '0' : '') + v; }
+    return pad(h) + ':' + pad(m) + ':' + pad(sec);
+  }
+  function waitForMidnight() {
+    cdClearTimers();
+    cdPhase = 'waiting';
+    function tick() {
+      if (mode !== 'countdown' || cdPhase !== 'waiting') return;
+      var now = new Date();
+      var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+      var remain = midnight - now;
+      cdWaitText = fmtWait(remain);
+      if (remain <= 10000) {
+        startCountdown(Math.max(1, Math.ceil(remain / 1000)));
+        return;
+      }
+      updatePrompt();
+    }
+    tick();
+    cdWaitTimer = setInterval(tick, 250);
+  }
+
+  /* ---------------- actions ---------------- */
+  function burst(x, y, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = rand(1.5, 7);
+      sparks.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2,
+        life: 1, decay: rand(0.012, 0.028),
+        color: pick(['#ffd32a', '#ff6b81', '#4ac8ff', '#2ed573', '#ffffff', '#c39bff']),
+        size: rand(2, 4.5)
+      });
+    }
+    if (sparks.length > 500) sparks.splice(0, sparks.length - 500);
+  }
+
+  function setExploded(explode) {
+    if (explode === !gathered) return;
+    gathered = !explode;
+    var now = performance.now();
+    for (var i = 0; i < particles.length; i++) {
+      particles[i].delay = now + Math.random() * 160;
+      if (explode) { /* fresh scatter each time for free/shape */
+        if (mode === 'free' || mode === 'shape') {
+          var c = center();
+          var ang = Math.random() * Math.PI * 2;
+          var rad = Math.pow(Math.random(), 0.55);
+          particles[i].ex = c.x + Math.cos(ang) * rad * Math.min(W * 0.47, H * 0.64);
+          particles[i].ey = c.y + Math.sin(ang) * rad * Math.min(H * 0.35, W * 0.42);
+        }
+      }
+    }
+    var c2 = center();
+    if (explode) { burst(c2.x, c2.y, 90); playSound('open'); }
+    else playSound('fist');
+    updatePrompt();
+  }
+
+  function doOpen() {
+    if (mode === 'countdown' && (cdPhase === 'counting' || cdPhase === 'finale')) { cdFirework(false); return; }
+    if (mode === 'countdown') return;
+    if (!gathered) { /* already open: re-burst for fun in free mode */
+      if (mode === 'free') { var c = center(); burst(c.x, c.y, 70); playSound('open'); }
+      return;
+    }
+    setExploded(true);
+  }
+  function doFist() {
+    if (mode === 'countdown' && (cdPhase === 'counting' || cdPhase === 'finale')) {
+      cdBoostUntil = performance.now() + 900;
+      for (var i = 0; i < particles.length; i++) particles[i].delay = 0;
+      return;
+    }
+    if (mode === 'countdown') return;
+    if (gathered) return;
+    if (mode === 'shape') {
+      shapeIdx = (shapeIdx + 1) % SHAPES.length;
+      var old = particles;
+      buildShape();
+      for (var i = 0; i < particles.length; i++) {
+        var o = old[i % old.length];
+        particles[i].x = o.x; particles[i].y = o.y;
+        particles[i].ex = o.ex; particles[i].ey = o.ey;
+      }
+    } else if (mode === 'multiply') {
+      mulFlipped = !mulFlipped;
+      var oldM = particles;
+      buildMultiply();
+      for (var j = 0; j < particles.length; j++) {
+        var om = oldM[j % oldM.length];
+        particles[j].x = om.x; particles[j].y = om.y;
+        particles[j].ex = om.ex; particles[j].ey = om.ey;
+      }
+    } else if (mode === 'count') {
+      /* gather current stars, then prepare a fresh question */
+      setExploded(false);
+      setTimeout(function () {
+        if (mode === 'count' && gathered) {
+          var c = center();
+          buildCount();
+          for (var k = 0; k < particles.length; k++) {
+            particles[k].x = c.x + rand(-30, 30);
+            particles[k].y = c.y + rand(-30, 30);
+          }
+          updatePrompt();
+        }
+      }, 650);
+      return;
+    }
+    setExploded(false);
+  }
+  function toggle() { if (mode === 'countdown') { if (cdPhase === 'counting' || cdPhase === 'finale') cdFirework(false); return; } gathered ? doOpen() : doFist(); }
+
+  btnAction.addEventListener('click', function () {
+    ensureAudio();
+    if (mode === 'countdown') {
+      if (cdPhase === 'counting') cdFirework(false);
+      else startCountdown(10);
+      return;
+    }
+    if (mode === 'free') {
+      var c = center();
+      burst(rand(W * 0.2, W * 0.8), rand(H * 0.2, H * 0.5), 110);
+      playSound('open');
+      if (gathered) setExploded(true);
+    } else if (mode === 'count') {
+      if (gathered) { showToast('先張開手掌，把星星放出來喔！🖐'); return; }
+      countAnswerShown = true;
+      playSound('win');
+      var c2 = center(); burst(c2.x, c2.y - H * 0.1, 80);
+      updatePrompt();
+    } else if (mode === 'shape') {
+      if (gathered) { doOpen(); setTimeout(doFist, 750); }
+      else doFist();
+    } else if (mode === 'multiply') {
+      mulA = 2 + Math.floor(Math.random() * 8);
+      do { mulB = 2 + Math.floor(Math.random() * 8); } while (mulB === mulA);
+      mulFlipped = false;
+      gathered = true;
+      rebuild();
+      playSound('fist');
+    }
+  });
+
+  btnAction2.addEventListener('click', function () {
+    ensureAudio();
+    if (mode !== 'countdown') return;
+    if (cdPhase === 'waiting') {
+      cdClearTimers(); cdPhase = 'idle'; gathered = false; updatePrompt();
+    } else {
+      waitForMidnight();
+    }
+  });
+  document.getElementById('btnOpen').addEventListener('click', function () { ensureAudio(); doOpen(); });
+  document.getElementById('btnFist').addEventListener('click', function () { ensureAudio(); doFist(); });
+  canvas.addEventListener('pointerdown', function () { ensureAudio(); toggle(); });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') { e.preventDefault(); ensureAudio(); toggle(); }
+  });
+
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      ensureAudio();
+      tabs.forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      mode = tab.getAttribute('data-mode');
+      cdClearTimers();
+      cdPhase = 'idle';
+      gathered = mode !== 'countdown';
+      if (mode === 'multiply') { mulFlipped = false; }
+      rebuild();
+      playSound('fist');
+    });
+  });
+  document.querySelectorAll('.theme-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.theme-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      theme = chip.getAttribute('data-theme');
+      var wasGathered = gathered, old = particles;
+      buildTree();
+      for (var i = 0; i < particles.length; i++) {
+        var o = old[i % old.length];
+        particles[i].x = o.x; particles[i].y = o.y; particles[i].ex = o.ex; particles[i].ey = o.ey;
+      }
+      gathered = wasGathered;
+      updatePrompt();
+    });
+  });
+  document.querySelectorAll('.count-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.count-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      freeCount = parseInt(chip.getAttribute('data-count'), 10);
+      var wasGathered = gathered;
+      buildTree();
+      gathered = wasGathered;
+      updatePrompt();
+    });
+  });
+
+  document.getElementById('btnFull').addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) { showToast('這個瀏覽器不支援全螢幕，用投影放大也可以喔！'); }
+  });
+  var btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', function () {
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) { ensureAudio(); playSound('fist'); }
+  });
+
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3400);
+  }
+
+  /* ---------------- sound (tiny synth, no files) ---------------- */
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, t0, dur, vol) {
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function playSound(kind) {
+    if (!soundOn || !audioCtx) return;
+    var t = audioCtx.currentTime;
+    if (kind === 'open') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.07, 0.35, 0.10); }); }
+    else if (kind === 'fist') { [784, 659, 523].forEach(function (f, i) { tone(f, t + i * 0.07, 0.32, 0.09); }); }
+    else if (kind === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, t + i * 0.09, 0.45, 0.11); }); }
+    else if (kind === 'beep') { tone(660 + (10 - Math.max(1, cdNum)) * 55, t, 0.22, 0.12); }
+    else if (kind === 'boom') {
+      var dur = 0.55, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      var data = buf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.2);
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var filt = audioCtx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 420;
+      var g = audioCtx.createGain(); g.gain.value = 0.5;
+      src.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
+      src.start(t);
+      tone(90, t, 0.4, 0.18);
+    }
+  }
+
+  /* ---------------- camera hand gestures (MediaPipe Hands) ----------------
+     Flow (order matters):
+       1. Click -> getUserMedia FIRST, so the browser permission prompt
+          appears immediately and is never blocked by model loading.
+       2. Camera preview shows as soon as the stream arrives.
+       3. The MediaPipe model loads in the background (two CDNs, timeout,
+          retry). Buttons/space keep working the whole time.
+     Every stage is shown in plain language inside the camera box. */
+  var btnCam = document.getElementById('btnCam');
+  var camBox = document.getElementById('camBox');
+  var camPreviewWrap = document.getElementById('camPreviewWrap');
+  var camVideo = document.getElementById('camVideo');
+  var camOverlay = document.getElementById('camOverlay');
+  var camOverlayCtx = camOverlay ? camOverlay.getContext('2d') : null;
+  var camStatus = document.getElementById('camStatus');
+  var camMsg = document.getElementById('camMsg');
+  var btnCamRetry = document.getElementById('btnCamRetry');
+  var camStream = null, hands = null, sending = false;
+  var camRafId = null;
+  var camGen = 0;               // bumped on start/stop to cancel stale async work
+  var camBusy = false;          // requesting camera or preview is live
+  var modelReady = false, modelPromise = null, sendFailures = 0;
+  var lastGesture = 'none', gestureSince = 0, gestureFired = 'none';
+  var HANDS_BASES = [
+    'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/',
+    'https://unpkg.com/@mediapipe/hands@0.4.1675469240/',
+    'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/'
+  ];
+  var HAND_CONNS = [
+    [0,1],[1,2],[2,3],[3,4],
+    [0,5],[5,6],[6,7],[7,8],
+    [5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],
+    [13,17],[17,18],[18,19],[19,20],[0,17]
+  ];
+  var embeddedPage = false;
+  try { embeddedPage = window.self !== window.top; } catch (e) { embeddedPage = true; }
+
+  function clearCamOverlay() {
+    if (camOverlayCtx && camOverlay) camOverlayCtx.clearRect(0, 0, camOverlay.width, camOverlay.height);
+  }
+  function drawHandOverlay(lm, gesture) {
+    if (!camOverlayCtx || !camOverlay) return;
+    var cw = camOverlay.width, ch = camOverlay.height;
+    camOverlayCtx.clearRect(0, 0, cw, ch);
+    if (!lm || !lm.length) return;
+    var vw = camVideo.videoWidth || cw, vh = camVideo.videoHeight || ch;
+    var va = vw / vh, ba = cw / ch;
+    var rw = cw, rh = ch, ox = 0, oy = 0;
+    if (va > ba) { rw = ch * va; ox = (cw - rw) / 2; }
+    else { rh = cw / va; oy = (ch - rh) / 2; }
+    var lineColor = gesture === 'open' ? '#ff7a59' : (gesture === 'fist' ? '#2ed573' : '#ffd32a');
+    camOverlayCtx.strokeStyle = lineColor;
+    camOverlayCtx.lineWidth = 2;
+    camOverlayCtx.beginPath();
+    for (var i = 0; i < HAND_CONNS.length; i++) {
+      var a = lm[HAND_CONNS[i][0]], b = lm[HAND_CONNS[i][1]];
+      camOverlayCtx.moveTo(ox + a.x * rw, oy + a.y * rh);
+      camOverlayCtx.lineTo(ox + b.x * rw, oy + b.y * rh);
+    }
+    camOverlayCtx.stroke();
+    camOverlayCtx.fillStyle = '#ffffff';
+    for (var j = 0; j < lm.length; j++) {
+      camOverlayCtx.beginPath();
+      camOverlayCtx.arc(ox + lm[j].x * rw, oy + lm[j].y * rh, 2.5, 0, 6.29);
+      camOverlayCtx.fill();
+    }
+  }
+  if (camPreviewWrap) {
+    camPreviewWrap.addEventListener('click', function () {
+      if (camStream && camVideo.paused) {
+        var p = camVideo.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    });
+  }
+
+  function setCamStatusRaw(text, cls) {
+    camStatus.className = cls || '';
+    camStatus.textContent = text;
+  }
+  function setCamStatus(g) {
+    if (g === 'open') setCamStatusRaw('🖐 張開！', 'open');
+    else if (g === 'fist') setCamStatusRaw('✊ 握拳！', 'fist');
+    else setCamStatusRaw('👀 沒看到手', '');
+  }
+  function setCamMsg(text, isError) {
+    camMsg.textContent = text || '';
+    camMsg.className = text ? ('show' + (isError ? ' err' : '')) : '';
+  }
+  var retryAction = null;
+  function showRetry(label, action) {
+    retryAction = action;
+    btnCamRetry.textContent = label;
+    btnCamRetry.classList.add('show');
+  }
+  function hideRetry() { retryAction = null; btnCamRetry.classList.remove('show'); }
+  btnCamRetry.addEventListener('click', function () {
+    ensureAudio();
+    if (retryAction) retryAction();
+  });
+
+  function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+  function classifyGesture(lm) {
+    var wrist = lm[0];
+    var fingers = [[8, 6], [12, 10], [16, 14], [20, 18]];  // tip, pip
+    var extended = 0;
+    for (var i = 0; i < fingers.length; i++) {
+      if (dist(lm[fingers[i][0]], wrist) > dist(lm[fingers[i][1]], wrist) * 1.18) extended++;
+    }
+    if (dist(lm[4], wrist) > dist(lm[3], wrist) * 1.12) extended++;  // thumb
+    if (extended >= 4) return 'open';
+    if (extended <= 1) return 'fist';
+    return 'none';
+  }
+  function onHandResults(results) {
+    if (!camStream) return;
+    var g = 'none';
+    var lm = (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) ? results.multiHandLandmarks[0] : null;
+    if (lm) g = classifyGesture(lm);
+    drawHandOverlay(lm, g);
+    setCamStatus(g);
+    var now = performance.now();
+    if (g !== lastGesture) { lastGesture = g; gestureSince = now; }
+    /* hold the gesture briefly, then fire once per gesture change */
+    if ((g === 'open' || g === 'fist') && now - gestureSince > 280 && gestureFired !== g) {
+      gestureFired = g;
+      ensureAudio();
+      if (g === 'open') doOpen(); else doFist();
+    }
+    if (g === 'none') gestureFired = 'none';
+  }
+
+  function withTimeout(promise, ms, label) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (!done) { done = true; reject(new Error(label + '逾時')); }
+      }, ms);
+      promise.then(function (v) { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+                   function (e) { if (!done) { done = true; clearTimeout(timer); reject(e); } });
+    });
+  }
+  function loadScript(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return; done = true;
+        sc.remove();
+        reject(new Error('script-timeout'));
+      }, timeoutMs);
+      sc.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(); } };
+      sc.onerror = function () { if (!done) { done = true; clearTimeout(timer); sc.remove(); reject(new Error('script-error')); } };
+      sc.src = url;
+      document.head.appendChild(sc);
+    });
+  }
+
+  function initHandsModel() {
+    if (modelReady && hands) return Promise.resolve();
+    if (modelPromise) return modelPromise;
+    var lastErr = '';
+    modelPromise = new Promise(function (resolve, reject) {
+      var attempt = function (idx) {
+        if (idx >= HANDS_BASES.length) {
+          modelPromise = null;
+          reject(new Error(lastErr || 'CDN 無法連線'));
+          return;
+        }
+        var base = HANDS_BASES[idx];
+        var scriptReady = (typeof Hands !== 'undefined')
+          ? Promise.resolve()
+          : loadScript(base + 'hands.js', 15000);
+        scriptReady.then(function () {
+          if (typeof Hands === 'undefined') throw new Error('Hands 未定義');
+          if (hands) { try { hands.close(); } catch (e) {} hands = null; }
+          hands = new Hands({ locateFile: function (f) { return base + f; } });
+          hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+          hands.onResults(onHandResults);
+          return withTimeout(hands.initialize(), 30000, '模型初始化');
+        }).then(function () {
+          modelReady = true;
+          sendFailures = 0;
+          modelPromise = null;
+          resolve();
+        }).catch(function (err) {
+          lastErr = (err && err.message) ? err.message : String(err || 'unknown');
+          if (hands) { try { hands.close(); } catch (e) {} hands = null; }
+          attempt(idx + 1);
+        });
+      };
+      attempt(0);
+    });
+    return modelPromise;
+  }
+
+  /* Load + initialise the model. Shares one in-flight load across rapid
+     close/reopen clicks, and never interrupts the camera preview. */
+  function loadModel(gen) {
+    if (modelReady && hands) { onModelReady(gen); return; }
+    hideRetry();
+    setCamMsg('② 相機畫面有了！正在背景載入手勢辨識模型（第一次約需幾秒，要有網路）…等待時先用大按鈕也能玩。');
+    initHandsModel().then(function () {
+      onModelReady(gen);
+    }).catch(function (err) {
+      if (gen !== camGen || !camStream) return;
+      var detail = (err && err.message) ? '（' + err.message + '）' : '';
+      setCamStatusRaw('⚠️ 模型沒載入', 'busy');
+      setCamMsg('手勢辨識模型載入失敗' + detail + '。請確認網路可連 CDN 後按下面重試；相機預覽和大按鈕照常可用。', true);
+      showRetry('🔁 重試載入模型', function () { loadModel(camGen); });
+    });
+  }
+  function onModelReady(gen) {
+    if (gen !== camGen || !camStream) return;   // user closed meanwhile; model stays cached
+    hideRetry();
+    sending = false;
+    sendFailures = 0;
+    setCamStatus('none');
+    setCamMsg('③ 辨識開始！對著鏡頭張開手掌 🖐 或握拳 ✊，停一下下就會反應。');
+    setTimeout(function () { if (gen === camGen && modelReady) setCamMsg(''); }, 7000);
+    if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
+    camLoop(gen);
+  }
+
+  function camLoop(gen) {
+    if (gen !== camGen || !camStream || !modelReady || !hands) { camRafId = null; return; }
+    if (!sending && camVideo.readyState >= 2 && camVideo.videoWidth > 0 && camVideo.videoHeight > 0 && !camVideo.paused) {
+      sending = true;
+      hands.send({ image: camVideo }).then(function () {
+        if (gen !== camGen) return;
+        sending = false; sendFailures = 0;
+      }).catch(function (err) {
+        if (gen !== camGen) return;
+        sending = false;
+        sendFailures++;
+        if (sendFailures >= 8 && camStream) {
+          modelReady = false;
+          if (hands) { try { hands.close(); } catch (e) {} hands = null; }
+          clearCamOverlay();
+          var detail = (err && err.message) ? '（' + err.message + '）' : '';
+          setCamStatusRaw('⚠️ 辨識中斷', 'busy');
+          setCamMsg('手勢辨識中斷了' + detail + '。相機預覽和大按鈕照常可用，按下面重新載入模型。', true);
+          showRetry('🔁 重新載入模型', function () { loadModel(camGen); });
+          return;
+        }
+      });
+    }
+    if (gen === camGen && camStream && modelReady) {
+      camRafId = requestAnimationFrame(function () { camLoop(gen); });
+    }
+  }
+
+  function camErrorAdvice(err) {
+    var name = (err && err.name) || '';
+    var detail = (err && err.message) ? ('：' + err.message) : '';
+    if (!window.isSecureContext) {
+      return '這個頁面不是安全連線（HTTPS 或 localhost），瀏覽器不給用相機。請改用 HTTPS 網址（例如 GitHub Pages）或 localhost 開啟；大按鈕和空白鍵照常能玩。';
+    }
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+      var msg = '相機權限被拒絕了（' + name + '）。請點瀏覽器網址列旁的鎖頭／相機圖示，把相機改成「允許」，再按下面重試。';
+      if (embeddedPage) {
+        msg += '若是嵌入預覽頁面擋住權限，請改用獨立的 Chrome／Edge 分頁開啟。';
+      }
+      return msg + '大按鈕和空白鍵照常能玩。';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+      return '找不到可用相機（' + name + '）。請確認電腦有接相機、Windows 隱私設定已開啟相機權限且未停用，再按下面重試；大按鈕和空白鍵照常能玩。';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+      return '相機目前被其他程式占用或啟動失敗（' + name + '）。請先關閉 Zoom、Teams、Meet、相機 App 或其他分頁後再重試；大按鈕和空白鍵照常能玩。';
+    }
+    return '相機啟動失敗' + (name ? '（' + name + detail + '）' : '') + '。請確認相機可用、瀏覽器已允許相機，再按下面重試；大按鈕和空白鍵照常能玩。';
+  }
+
+  function requestCameraStream() {
+    var constraints = {
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      audio: false
+    };
+    return navigator.mediaDevices.getUserMedia(constraints).catch(function (err) {
+      var name = (err && err.name) || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+        throw err;
+      }
+      /* Fallback 1: drop resolution & facingMode constraints (fixes desktop USB webcams) */
+      return navigator.mediaDevices.getUserMedia({ video: true, audio: false }).catch(function (err2) {
+        var name2 = (err2 && err2.name) || '';
+        if (name2 === 'NotAllowedError' || name2 === 'PermissionDeniedError' || name2 === 'SecurityError') {
+          throw err2;
+        }
+        /* Fallback 2: explicitly try first enumerated videoinput deviceId */
+        if (navigator.mediaDevices.enumerateDevices) {
+          return navigator.mediaDevices.enumerateDevices().then(function (devs) {
+            var cam = null;
+            for (var i = 0; i < devs.length; i++) {
+              if (devs[i].kind === 'videoinput' && devs[i].deviceId) { cam = devs[i]; break; }
+            }
+            if (!cam) throw err2;
+            return navigator.mediaDevices.getUserMedia({
+              video: { deviceId: { exact: cam.deviceId } },
+              audio: false
+            });
+          });
+        }
+        throw err2;
+      });
+    });
+  }
+
+  function stopCamera() {
+    camGen++;
+    camBusy = false;
+    sending = false;
+    if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
+    if (camStream) { camStream.getTracks().forEach(function (t) { t.stop(); }); camStream = null; }
+    camVideo.srcObject = null;
+    clearCamOverlay();
+    camBox.classList.remove('show');
+    hideRetry();
+    setCamMsg('');
+    btnCam.textContent = '📷 開啟相機手勢';
+    btnCam.classList.remove('on');
+    lastGesture = 'none'; gestureFired = 'none';
+  }
+
+  function startCamera() {
+    var gen = ++camGen;
+    camBusy = true;
+    sending = false;
+    if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
+    clearCamOverlay();
+    camBox.classList.add('show');
+    hideRetry();
+    btnCam.textContent = '📷 關閉相機';
+    btnCam.classList.add('on');
+    setCamStatusRaw('📷 請求相機中…', 'busy');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camBusy = false;
+      btnCam.textContent = '📷 開啟相機手勢';
+      btnCam.classList.remove('on');
+      setCamStatusRaw('⚠️ 不支援相機', 'busy');
+      setCamMsg(
+        !window.isSecureContext
+          ? '這個網址不是安全連線（需使用 HTTPS 或 localhost），瀏覽器已停用相機 API。請改用 HTTPS 連結在 Chrome／Edge 開啟；大按鈕和空白鍵照常能玩。'
+          : '這個瀏覽器不支援相機功能。請改用最新版 Chrome／Edge 開啟；大按鈕和空白鍵照常能玩。',
+        true
+      );
+      showRetry('🔁 再試一次', function () { startCamera(); });
+      return;
+    }
+    setCamMsg('① 正在向瀏覽器請求相機權限，請在跳出的詢問按「允許」。');
+    /* IMPORTANT: call getUserMedia immediately, before any model loading,
+       so the permission prompt always appears on this click. */
+    var request = requestCameraStream();
+    ensureAudio();
+    request.then(function (stream) {
+      if (gen !== camGen) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      camStream = stream;
+      camVideo.muted = true;
+      camVideo.playsInline = true;
+      camVideo.autoplay = true;
+      camVideo.srcObject = stream;
+      var track = stream.getVideoTracks()[0];
+      if (track) {
+        track.addEventListener('ended', function () {
+          if (gen !== camGen) return;
+          clearCamOverlay();
+          setCamStatusRaw('⚠️ 相機斷線', 'busy');
+          setCamMsg('相機斷線了。請確認相機連接後關閉再重新開啟；大按鈕和空白鍵照常能玩。', true);
+        });
+      }
+      var played = camVideo.play();
+      if (played && played.catch) {
+        played.catch(function () {
+          if (gen === camGen) setCamMsg('相機已連線，若預覽沒動請點一下右上預覽畫面即可開始播放。');
+        });
+      }
+      setCamStatusRaw('📷 相機已開啟', 'busy');
+      loadModel(gen);
+    }).catch(function (err) {
+      if (gen !== camGen) return;
+      camBusy = false;
+      btnCam.textContent = '📷 開啟相機手勢';
+      btnCam.classList.remove('on');
+      setCamStatusRaw('⚠️ 相機沒開啟', 'busy');
+      setCamMsg(camErrorAdvice(err), true);
+      showRetry('🔁 重試開啟相機', function () { startCamera(); });
+    });
+  }
+
+  btnCam.addEventListener('click', function () {
+    if (camBusy) { stopCamera(); return; }
+    startCamera();
+  });
+
+  /* ---------------- background ---------------- */
+  function buildBackground() {
+    bgStars = [];
+    for (var i = 0; i < 170; i++) {
+      bgStars.push({ x: Math.random() * W, y: Math.random() * H * 0.85, r: rand(0.6, 2.0), ph: Math.random() * 6.28, sp: rand(0.6, 2.2) });
+    }
+    snow = [];
+    for (var j = 0; j < 90; j++) {
+      snow.push({ x: Math.random() * W, y: Math.random() * H, r: rand(1, 3.2), sp: rand(14, 42), sway: rand(0.4, 1.4), ph: Math.random() * 6.28 });
+    }
+  }
+  function drawBackground(t, dt) {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#050d29');
+    grad.addColorStop(0.55, '#0a1a47');
+    grad.addColorStop(1, '#123064');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    /* moon */
+    var mx = W * 0.88, my = H * 0.15, mr = Math.min(W, H) * 0.045;
+    var mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.2);
+    mg.addColorStop(0, 'rgba(255,246,200,0.55)');
+    mg.addColorStop(1, 'rgba(255,246,200,0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(mx, my, mr * 3.2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#fff6c8';
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(230,215,160,0.7)';
+    ctx.beginPath(); ctx.arc(mx - mr * 0.3, my - mr * 0.15, mr * 0.18, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + mr * 0.25, my + mr * 0.35, mr * 0.13, 0, 6.29); ctx.fill();
+    /* stars */
+    for (var i = 0; i < bgStars.length; i++) {
+      var s = bgStars[i];
+      ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.001 * s.sp + s.ph));
+      ctx.fillStyle = '#eaf2ff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* snowy hill */
+    ctx.fillStyle = '#dceaff';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.quadraticCurveTo(W * 0.28, H * 0.90, W * 0.52, H * 0.955);
+    ctx.quadraticCurveTo(W * 0.78, H * 1.0, W, H * 0.93);
+    ctx.lineTo(W, H);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(160,195,255,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.quadraticCurveTo(W * 0.4, H * 0.95, W, H * 0.965);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    /* falling snow */
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (var j = 0; j < snow.length; j++) {
+      var f = snow[j];
+      f.y += f.sp * dt;
+      f.x += Math.sin(t * 0.001 * f.sway + f.ph) * 22 * dt;
+      if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+      ctx.globalAlpha = 0.45 + f.r * 0.16;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawStarShape(x, y, r, color, alpha, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot || 0);
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = r * 1.1;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rr = i % 2 === 0 ? r : r * 0.48;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.20, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastT = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.12, (now - lastT) / 1000);
+    var steps = Math.max(1, Math.min(8, Math.round(dt * 60)));
+    lastT = now;
+    var t = now - startTime;
+    treeAngle += dt * 0.45;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawBackground(t, dt);
+
+    var c = center();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      /* rotating tree projection */
+      if (p.tree && mode === 'free') {
+        var a = p.tree.a + treeAngle;
+        p.gx = c.x + Math.cos(a) * p.tree.r;
+        p.gy = p.tree.y;
+        p.depth = 0.55 + 0.45 * (Math.sin(a) * 0.5 + 0.5);
+      }
+      if (mode === 'countdown' && p.bx != null && gathered) {
+        var pulse = 1 + 0.045 * Math.sin(t * 0.006);
+        p.gx = c.x + (p.bx - c.x) * pulse;
+        p.gy = c.y + (p.by - c.y) * pulse;
+      }
+      var tx = gathered ? p.gx : p.ex;
+      var ty = gathered ? p.gy : p.ey;
+      if (mode === 'countdown' && gathered && p.startT != null) {
+        /* time-based gather: lands on the digit by wall clock, any frame rate */
+        var prog = Math.min(1, Math.max(0, (performance.now() - p.startT) / 650));
+        var ease = 1 - Math.pow(1 - prog, 3);
+        p.x = p.sx + (tx - p.sx) * ease;
+        p.y = p.sy + (ty - p.sy) * ease;
+        p.vx = 0; p.vy = 0;
+      } else if (now >= p.delay) {
+        var kk = (mode === 'countdown' && now < cdBoostUntil) ? p.k * 2.0 : p.k;
+        for (var st = 0; st < steps; st++) {
+          p.vx += (tx - p.x) * kk;
+          p.vy += (ty - p.y) * kk;
+          p.vx *= p.damp; p.vy *= p.damp;
+          p.x += p.vx; p.y += p.vy;
+        }
+      }
+      var twinkle = 0.72 + 0.28 * Math.sin(t * 0.001 * p.tw + p.phase);
+      var driftX = gathered ? 0 : Math.sin(t * 0.0009 + p.phase) * 3;
+      var driftY = gathered ? 0 : Math.cos(t * 0.0011 + p.phase) * 3;
+      var dx = p.x + driftX, dy = p.y + driftY;
+
+      if (p.star && mode === 'count') {
+        ctx.globalCompositeOperation = 'source-over';
+        var pulse = 1 + 0.10 * Math.sin(t * 0.003 + p.phase);
+        drawStarShape(dx, dy, p.size * pulse, p.color, gathered ? 0.25 : 1, Math.sin(t * 0.001 + p.phase) * 0.25);
+        if (!gathered && countAnswerShown) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 ' + Math.round(p.size * 0.95) + 'px "Baloo 2", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
+          ctx.fillText(String(p.idx + 1), dx, dy - p.size - 12);
+          ctx.shadowBlur = 0;
+        }
+        ctx.globalCompositeOperation = 'lighter';
+      } else if (p.isTopStar) {
+        ctx.globalCompositeOperation = 'source-over';
+        var tp = 1 + 0.16 * Math.sin(t * 0.004);
+        drawStarShape(dx, dy, p.size * tp, '#ffd32a', 1, Math.sin(t * 0.0012) * 0.18);
+        ctx.globalCompositeOperation = 'lighter';
+      } else if (p.dot) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = p.color; ctx.shadowBlur = 18;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(dx, dy, p.size, 0, 6.29); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath(); ctx.arc(dx - p.size * 0.3, dy - p.size * 0.3, p.size * 0.30, 0, 6.29); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+      } else {
+        var spr = p.hue != null ? hslSprite(p.hue) : sprite(p.color);
+        var sz = p.size * 4.4 * Math.max(0.5, Math.min(1, Math.min(W, H) / 720)) * (gathered && mode === 'free' ? p.depth : 1) * twinkle;
+        ctx.globalAlpha = (gathered && mode === 'free' ? 0.35 + 0.65 * p.depth : 0.95) * twinkle;
+        ctx.drawImage(spr, dx - sz / 2, dy - sz / 2, sz, sz);
+      }
+    }
+    /* sparks */
+    for (var s = sparks.length - 1; s >= 0; s--) {
+      var sp = sparks[s];
+      sp.x += sp.vx; sp.y += sp.vy;
+      sp.vy += 0.045; sp.vx *= 0.985; sp.vy *= 0.99;
+      sp.life -= sp.decay;
+      if (sp.life <= 0) { sparks.splice(s, 1); continue; }
+      ctx.globalAlpha = Math.max(0, sp.life);
+      var ssz = sp.size * 5;
+      ctx.drawImage(sprite(sp.color), sp.x - ssz / 2, sp.y - ssz / 2, ssz, ssz);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- resize / init ---------------- */
+  var resizeTimer = null;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    buildBackground();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      var wasGathered = gathered;
+      rebuild();
+      gathered = wasGathered;
+      if (!gathered) {
+        for (var i = 0; i < particles.length; i++) { particles[i].x = particles[i].ex; particles[i].y = particles[i].ey; }
+      }
+      updatePrompt();
+    }, 180);
+  }
+  window.addEventListener('resize', resize);
+
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  buildBackground();
+  rebuild();
+  /* opening flourish: tree assembles from scattered particles */
+  for (var i = 0; i < particles.length; i++) {
+    particles[i].x = particles[i].ex;
+    particles[i].y = particles[i].ey;
+    particles[i].delay = performance.now() + 250 + Math.random() * 500;
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
