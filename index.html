@@ -32,8 +32,8 @@
   .tab {
     appearance: none; border: 2px solid rgba(255,255,255,.28); cursor: pointer;
     background: rgba(13,27,64,.72); color: #dbe7ff; backdrop-filter: blur(6px);
-    font: inherit; font-weight: 900; font-size: clamp(15px, 2.4vw, 21px);
-    padding: 9px 18px; border-radius: 999px; min-height: 48px;
+    font: inherit; font-weight: 900; font-size: clamp(13.5px, 1.9vw, 18px);
+    padding: 8px 15px; border-radius: 999px; min-height: 44px;
     transition: transform .12s, background .12s, color .12s;
   }
   .tab:hover { transform: translateY(-1px); }
@@ -60,17 +60,53 @@
     pointer-events: none;
   }
   #bottomArea > * { pointer-events: auto; }
-  #options {
+  #options, #catcherOptions, #wishOptions {
     display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px; padding: 0 10px;
   }
-  #options.show { display: flex; }
-  #options .lbl { font-weight: 900; color: #c9dcff; font-size: 15px; text-shadow: 0 1px 6px #000; }
+  #options.show, #catcherOptions.show, #wishOptions.show { display: flex; }
+  #options .lbl, #catcherOptions .lbl, #wishOptions .lbl { font-weight: 900; color: #c9dcff; font-size: 15px; text-shadow: 0 1px 6px #000; }
   .chip {
     appearance: none; cursor: pointer; font: inherit; font-weight: 900; font-size: 15px;
     border: 2px solid rgba(255,255,255,.3); background: rgba(13,27,64,.72); color: #dbe7ff;
     padding: 7px 14px; border-radius: 999px; min-height: 40px; backdrop-filter: blur(6px);
   }
   .chip.active { background: #fff; color: #12265c; border-color: #fff; }
+  #wishInput {
+    appearance: none; font: inherit; font-weight: 800; font-size: 16px;
+    border: 2px solid rgba(255,211,42,.6); background: rgba(10,22,54,.86); color: #fff;
+    padding: 7px 16px; border-radius: 999px; min-height: 42px; width: min(220px, 58vw);
+    outline: none; user-select: text; -webkit-user-select: text;
+    box-shadow: 0 4px 16px rgba(0,0,0,.35);
+  }
+  #wishInput:focus { border-color: #ffd32a; box-shadow: 0 0 0 3px rgba(255,211,42,.28); }
+  #wishWall {
+    position: fixed; z-index: 11; left: 12px; top: 132px; width: 230px; max-height: 42vh;
+    display: none; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 16px;
+    background: rgba(10,22,54,.82); border: 2px solid rgba(255,211,42,.38);
+    backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,.45);
+  }
+  #wishWall.show { display: flex; }
+  #wishWallHead {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-weight: 900; font-size: 14px; color: #ffe98a;
+  }
+  #btnWishClear {
+    appearance: none; cursor: pointer; font: inherit; font-weight: 800; font-size: 12px;
+    border: 1px solid rgba(255,138,117,.6); background: rgba(120,24,18,.65); color: #ffd4cc;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  #btnWishClear:hover { background: rgba(170,34,26,.85); }
+  #wishWallList {
+    display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 30vh; padding-right: 2px;
+  }
+  .wish-empty { font-size: 12.5px; color: rgba(201,220,255,.72); font-weight: 700; }
+  .wish-item {
+    display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #f2f7ff;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    padding: 5px 9px; border-radius: 10px; cursor: pointer; text-align: left;
+  }
+  .wish-item:hover { background: rgba(255,255,255,.16); }
+  .wish-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 8px currentColor; }
 
   /* ---------- bottom controls ---------- */
   #controls {
@@ -138,8 +174,8 @@
   }
   #btnCamRetry.show { display: block; }
   #privacy {
-    position: fixed; z-index: 9; right: 12px; top: 10px; max-width: 230px; text-align: right;
-    font-size: 12.5px; font-weight: 700; color: rgba(201,220,255,.8); text-shadow: 0 1px 6px #000; line-height: 1.5;
+    position: static; max-width: none; text-align: center; padding: 0 12px; pointer-events: none;
+    font-size: 12px; font-weight: 700; color: rgba(201,220,255,.72); text-shadow: 0 1px 6px #000; line-height: 1.4;
   }
   #toast {
     position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(.95);
@@ -155,6 +191,7 @@
     #hint { display: none; }
     #camBox { width: 152px; bottom: calc(325px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
     #camPreviewWrap { width: 152px; height: 114px; }
+    #wishWall { width: 168px; top: 118px; padding: 8px 9px; max-height: 30vh; }
     .big-btn { padding: 12px 20px; min-height: 56px; }
     .tab { padding: 8px 13px; min-height: 44px; }
   }
@@ -173,9 +210,19 @@
     <button class="tab" data-mode="shape">🔷 變形狀</button>
     <button class="tab" data-mode="multiply">✖️ 乘法陣列</button>
     <button class="tab" data-mode="countdown">🎆 跨年倒數</button>
+    <button class="tab" data-mode="catcher">🌟 星塵捕手</button>
+    <button class="tab" data-mode="wish">🎇 許願煙火</button>
   </nav>
   <div id="prompt"></div>
   <div id="subprompt"></div>
+</div>
+
+<div id="wishWall" aria-label="許願牆">
+  <div id="wishWallHead">
+    <span>🌠 許願牆 (<span id="wishCount">0</span>)</span>
+    <button id="btnWishClear" type="button">🗑️ 清除</button>
+  </div>
+  <div id="wishWallList"><div class="wish-empty">蓄力發射第一顆許願星吧！</div></div>
 </div>
 
 <div id="bottomArea">
@@ -190,6 +237,25 @@
   <button class="chip count-chip" data-count="650">少</button>
   <button class="chip count-chip active" data-count="1300">中</button>
   <button class="chip count-chip" data-count="2200">多</button>
+</div>
+<div id="catcherOptions" aria-label="星塵捕手選項">
+  <span class="lbl">時間</span>
+  <button class="chip sc-time-chip" data-sec="30">30 秒</button>
+  <button class="chip sc-time-chip active" data-sec="60">60 秒</button>
+  <button class="chip sc-time-chip" data-sec="90">90 秒</button>
+  <span class="lbl">難度</span>
+  <button class="chip sc-diff-chip active" data-diff="easy">😊 輕鬆</button>
+  <button class="chip sc-diff-chip" data-diff="hard">🔥 挑戰</button>
+</div>
+<div id="wishOptions" aria-label="許願煙火選項">
+  <span class="lbl">願望</span>
+  <input id="wishInput" type="text" maxlength="12" value="平安健康" placeholder="輸入你的願望…" aria-label="輸入願望">
+  <span class="lbl">煙火</span>
+  <button class="chip wish-theme-chip active" data-wtheme="gold">✨ 金光</button>
+  <button class="chip wish-theme-chip" data-wtheme="pink">🌸 粉紅</button>
+  <button class="chip wish-theme-chip" data-wtheme="blue">💎 極光藍</button>
+  <button class="chip wish-theme-chip" data-wtheme="rainbow">🌈 彩虹</button>
+  <button class="chip wish-theme-chip" data-wtheme="purple">💜 夢幻紫</button>
 </div>
 
 <div id="hint">小提示：按空白鍵、或點一下畫面，也能張手／握拳切換喔！</div>
@@ -225,15 +291,26 @@
   var promptEl = document.getElementById('prompt');
   var subEl = document.getElementById('subprompt');
   var optionsEl = document.getElementById('options');
+  var catcherOptionsEl = document.getElementById('catcherOptions');
+  var wishOptionsEl = document.getElementById('wishOptions');
+  var wishInput = document.getElementById('wishInput');
+  var wishWallEl = document.getElementById('wishWall');
+  var wishWallListEl = document.getElementById('wishWallList');
+  var wishCountEl = document.getElementById('wishCount');
+  var btnWishClear = document.getElementById('btnWishClear');
+  var btnOpen = document.getElementById('btnOpen');
+  var btnFist = document.getElementById('btnFist');
   var btnAction = document.getElementById('btnAction');
   var btnAction2 = document.getElementById('btnAction2');
+  var hintEl = document.getElementById('hint');
   var toastEl = document.getElementById('toast');
 
   var W = 0, H = 0, DPR = 1;
-  var mode = 'free';           // free | count | shape | multiply
+  var mode = 'free';           // free | count | shape | multiply | countdown | catcher | wish
   var gathered = true;         // true = 聚合形狀, false = 炸開
   var particles = [];
   var sparks = [];
+  var floatTexts = [];
   var bgStars = [];
   var snow = [];
   var theme = 'xmas';
@@ -242,6 +319,10 @@
   var audioCtx = null;
   var treeAngle = 0;
   var startTime = performance.now();
+
+  /* shared hand / pointer attractor */
+  var pointerPos = { x: 0, y: 0, active: false };
+  var handPos = { x: 0, y: 0, seenAt: 0 };
 
   /* mode state */
   var countN = 0, countAnswerShown = false, countReady = true;
@@ -256,6 +337,35 @@
   var mulA = 3, mulB = 4, mulFlipped = false;
   var cdPhase = 'idle';        // idle | waiting | counting | finale | done
   var cdNum = 10, cdTimeout = null, cdWaitTimer = null, cdBoostUntil = 0, cdWaitText = '';
+
+  /* stardust catcher state */
+  var scPhase = 'idle';        // idle | playing | done
+  var scDuration = 60;         // 30 | 60 | 90
+  var scDiff = 'easy';         // easy | hard
+  var scScore = 0, scGain = 0, scPenalty = 0, scNormalCaught = 0, scGoldCaught = 0, scMeteorHits = 0;
+  var scCombo = 0, scMaxCombo = 0;
+  var scEndTime = 0, scLastSec = -1, scSpawnAt = 0, scLastWaveAt = 0;
+  var scCursor = { x: 0, y: 0 };
+  var scPulseFlash = 0, scHurtFlash = 0;
+  var scItems = [], scWaves = [];
+
+  /* wish firework state */
+  var WISH_STORE_KEY = 'gesture_tree_wishes_v1';
+  var WISH_THEMES = {
+    gold:    { name: '金光',   colors: ['#ffd32a', '#ffe98a', '#ffb502', '#ffffff'], star: '#ffd32a' },
+    pink:    { name: '粉紅',   colors: ['#ff6b9d', '#ff9ec4', '#ffd1e3', '#ffffff'], star: '#ff7eb3' },
+    blue:    { name: '極光藍', colors: ['#4ac8ff', '#7dffea', '#74b9ff', '#ffffff'], star: '#4ac8ff' },
+    rainbow: { name: '彩虹',   colors: ['#ff6b81', '#ffa502', '#ffd32a', '#2ed573', '#4ac8ff', '#c39bff'], star: '#ffd32a', rainbow: true },
+    purple:  { name: '夢幻紫', colors: ['#c39bff', '#e0aaff', '#ff85d0', '#ffffff'], star: '#c39bff' }
+  };
+  var wishTheme = 'gold';
+  var wishPhase = 'idle';      // idle | charging | launching | exploded
+  var wishCharge = 0;          // 0 .. 1
+  var wishChargeSource = null; // 'hand' | 'btn' | 'canvas' | 'key'
+  var wishChargeTick = 0;
+  var wishRocket = null;       // { sx, sy, tx, ty, startT, dur, text, theme, power }
+  var wishCurrentText = '';
+  var wishStars = [];          // { text, theme, color, nx, ny, r, phase }
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -514,7 +624,8 @@
     '6': ['00110','01000','10000','11110','10001','10001','01110'],
     '7': ['11111','00001','00010','00100','01000','01000','01000'],
     '8': ['01110','10001','10001','01110','10001','10001','01110'],
-    '9': ['01110','10001','10001','01111','00001','00010','01100']
+    '9': ['01110','10001','10001','01111','00001','00010','01100'],
+    '-': ['00000','00000','00000','11111','00000','00000','00000']
   };
   function matrixPoints(text, maxW, maxH) {
     var cols = text.length * 6 - 1, rows = 7;
@@ -552,11 +663,595 @@
     }
   }
 
+  function textToPoints(text) {
+    var clean = (text || '').trim() || '心想事成';
+    var oc = document.createElement('canvas');
+    var ow = 720, oh = 220;
+    oc.width = ow; oc.height = oh;
+    var og = oc.getContext('2d');
+    var fSize = 112;
+    og.textAlign = 'center';
+    og.textBaseline = 'middle';
+    while (fSize > 34) {
+      og.font = '900 ' + fSize + 'px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      if (og.measureText(clean).width <= ow * 0.88) break;
+      fSize -= 6;
+    }
+    og.clearRect(0, 0, ow, oh);
+    og.fillStyle = '#ffffff';
+    og.fillText(clean, ow / 2, oh / 2);
+    var img = og.getImageData(0, 0, ow, oh).data;
+    var raw = [];
+    var step = clean.length > 6 ? 2 : 3;
+    var minX = ow, maxX = 0, minY = oh, maxY = 0;
+    for (var y = 0; y < oh; y += step) {
+      for (var x = 0; x < ow; x += step) {
+        if (img[(y * ow + x) * 4 + 3] > 120) {
+          raw.push([x, y]);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (!raw.length) return [];
+    var bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+    var maxW = Math.min(W * 0.82, 820), maxH = Math.min(H * 0.28, 220);
+    var scale = Math.min(maxW / bw, maxH / bh);
+    var c = center();
+    var cy = Math.min(c.y, H * 0.48);
+    var cx0 = (minX + maxX) / 2, cy0 = (minY + maxY) / 2;
+    /* shuffle so particles distribute evenly across all strokes */
+    for (var i = raw.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = raw[i]; raw[i] = raw[j]; raw[j] = tmp;
+    }
+    var pts = [];
+    for (var k = 0; k < raw.length; k++) {
+      pts.push([c.x + (raw[k][0] - cx0) * scale, cy + (raw[k][1] - cy0) * scale]);
+    }
+    return pts;
+  }
+
+  /* ---------------- stardust catcher mode ---------------- */
+  function catcherRadius() {
+    var base = Math.min(W, H) * (scDiff === 'easy' ? 0.165 : 0.13);
+    return Math.max(66, Math.min(138, base));
+  }
+  function addFloatText(x, y, text, color, size) {
+    floatTexts.push({ x: x, y: y, vy: -52, text: text, color: color, size: size || 24, life: 1 });
+    if (floatTexts.length > 36) floatTexts.splice(0, floatTexts.length - 36);
+  }
+  function buildCatcher() {
+    particles = [];
+    scItems = [];
+    scWaves = [];
+    floatTexts = [];
+    var c = center();
+    scCursor.x = pointerPos.active ? pointerPos.x : c.x;
+    scCursor.y = pointerPos.active ? pointerPos.y : c.y;
+    if (scPhase === 'done') {
+      buildCatcherScoreParticles();
+    } else {
+      /* subtle ambient dust in idle */
+      for (var i = 0; i < 180; i++) {
+        var p = makeParticle(rand(W * 0.08, W * 0.92), rand(H * 0.20, H * 0.78),
+          pick(['#ffd32a', '#ffe98a', '#4ac8ff', '#ffffff']), rand(2.0, 3.8));
+        particles.push(p);
+      }
+    }
+  }
+  function buildCatcherScoreParticles() {
+    particles = [];
+    var c = center();
+    var count = 1350;
+    for (var i = 0; i < count; i++) {
+      var p = makeParticle(c.x + rand(-W * 0.42, W * 0.42), c.y + rand(-H * 0.30, H * 0.30), '#ffd32a', rand(2.8, 5.2));
+      p.hue = (42 + rand(-24, 24) + 360) % 360;
+      p.k = rand(0.08, 0.14); p.damp = rand(0.72, 0.80);
+      particles.push(p);
+    }
+    setDigitTarget(String(scScore), 0.95);
+    gathered = true;
+  }
+  function catcherSpawnItem(initial) {
+    var rRoll = Math.random();
+    var meteorRate = scDiff === 'easy' ? 0.16 : 0.29;
+    var goldRate = scDiff === 'easy' ? 0.15 : 0.19;
+    var kind = rRoll < meteorRate ? 'meteor' : (rRoll < meteorRate + goldRate ? 'gold' : 'normal');
+    var edge = Math.floor(Math.random() * 4);
+    var x, y;
+    var minY = H * 0.18, maxY = H * 0.76;
+    if (initial) {
+      x = rand(W * 0.10, W * 0.90);
+      y = rand(minY, maxY);
+    } else if (edge === 0) { x = -24; y = rand(minY, maxY); }
+    else if (edge === 1) { x = W + 24; y = rand(minY, maxY); }
+    else if (edge === 2) { x = rand(W * 0.10, W * 0.90); y = minY - 24; }
+    else { x = rand(W * 0.10, W * 0.90); y = maxY + 24; }
+    var targetX = rand(W * 0.22, W * 0.78), targetY = rand(H * 0.26, H * 0.68);
+    var ang = Math.atan2(targetY - y, targetX - x);
+    var sp = (scDiff === 'easy' ? rand(55, 115) : rand(95, 175)) * (kind === 'gold' ? 1.18 : (kind === 'meteor' ? 1.1 : 1));
+    var item = {
+      kind: kind, x: x, y: y,
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+      r: kind === 'gold' ? 20 : (kind === 'meteor' ? 17 : 12),
+      rot: Math.random() * 6.28, vrot: rand(-2.2, 2.2),
+      color: kind === 'gold' ? '#ffd32a' : (kind === 'meteor' ? '#ff5733' : pick(['#a8ecff', '#fff3b0', '#7dffea', '#ffffff'])),
+      seed: Math.random() * 100
+    };
+    scItems.push(item);
+  }
+  function startCatcher() {
+    scPhase = 'playing';
+    scScore = 0; scGain = 0; scPenalty = 0;
+    scNormalCaught = 0; scGoldCaught = 0; scMeteorHits = 0;
+    scCombo = 0; scMaxCombo = 0;
+    scItems = []; scWaves = []; floatTexts = []; particles = [];
+    scPulseFlash = 0; scHurtFlash = 0;
+    scLastWaveAt = 0;
+    var now = performance.now();
+    scEndTime = now + scDuration * 1000;
+    scLastSec = scDuration;
+    scSpawnAt = now;
+    var c = center();
+    if (!pointerPos.active && now - handPos.seenAt > 500) {
+      scCursor.x = c.x; scCursor.y = c.y;
+    }
+    var initN = scDiff === 'easy' ? 11 : 14;
+    for (var i = 0; i < initN; i++) catcherSpawnItem(true);
+    playSound('open');
+    updatePrompt();
+  }
+  function finishCatcher() {
+    if (scPhase !== 'playing') return;
+    scPhase = 'done';
+    scItems = [];
+    scWaves = [];
+    buildCatcherScoreParticles();
+    var c = center();
+    burst(c.x, c.y, 120);
+    playSound('win');
+    updatePrompt();
+  }
+  function catcherCapture() {
+    if (mode !== 'catcher' || scPhase !== 'playing') return;
+    var R = catcherRadius();
+    scPulseFlash = 1;
+    var hitAny = false, hitGold = false, hitMeteor = false;
+    for (var i = scItems.length - 1; i >= 0; i--) {
+      var it = scItems[i];
+      var dx = it.x - scCursor.x, dy = it.y - scCursor.y;
+      var hitR = R + it.r * 0.55;
+      if (dx * dx + dy * dy <= hitR * hitR) {
+        hitAny = true;
+        if (it.kind === 'normal') {
+          scScore += 1; scGain += 1; scNormalCaught++;
+          scCombo++; if (scCombo > scMaxCombo) scMaxCombo = scCombo;
+          burst(it.x, it.y, 18);
+          addFloatText(it.x, it.y - 8, '+1', '#ffe98a', 22);
+        } else if (it.kind === 'gold') {
+          scScore += 5; scGain += 5; scGoldCaught++;
+          scCombo++; if (scCombo > scMaxCombo) scMaxCombo = scCombo;
+          hitGold = true;
+          burst(it.x, it.y, 44);
+          addFloatText(it.x, it.y - 10, '+5 ⭐', '#ffd32a', 30);
+        } else {
+          scScore = Math.max(0, scScore - 3);
+          scPenalty += 3; scMeteorHits++;
+          scCombo = 0; scHurtFlash = 1;
+          hitMeteor = true;
+          burst(it.x, it.y, 32);
+          addFloatText(it.x, it.y - 10, '-3 ☄️', '#ff6b6b', 28);
+        }
+        scItems.splice(i, 1);
+      }
+    }
+    if (hitMeteor) playSound('hurt');
+    else if (hitGold) playSound('win');
+    else if (hitAny) playSound('catch');
+    else playSound('fist');
+    updatePrompt();
+  }
+  function catcherShockwave() {
+    if (mode !== 'catcher' || scPhase !== 'playing') return;
+    var now = performance.now();
+    if (now - scLastWaveAt < 450) return;
+    scLastWaveAt = now;
+    var maxR = catcherRadius() * 2.55;
+    scWaves.push({ x: scCursor.x, y: scCursor.y, r: 16, maxR: maxR, life: 1 });
+    var cleared = 0;
+    for (var i = scItems.length - 1; i >= 0; i--) {
+      var it = scItems[i];
+      var dx = it.x - scCursor.x, dy = it.y - scCursor.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= maxR) {
+        if (it.kind === 'meteor') {
+          burst(it.x, it.y, 26);
+          addFloatText(it.x, it.y - 6, '💥 擊飛!', '#7dffea', 20);
+          scItems.splice(i, 1);
+          cleared++;
+        } else {
+          var nx = d > 1 ? dx / d : 1, ny = d > 1 ? dy / d : 0;
+          it.vx += nx * 55; it.vy += ny * 55;
+        }
+      }
+    }
+    if (!cleared) addFloatText(scCursor.x, scCursor.y - catcherRadius() * 0.5, '💨 衝擊波！', '#7dffea', 22);
+    playSound('wave');
+  }
+  function updateCatcher(now, dt) {
+    if (scPhase !== 'playing') return;
+    var remMs = scEndTime - now;
+    if (remMs <= 0) { finishCatcher(); return; }
+    var remSec = Math.ceil(remMs / 1000);
+    if (remSec !== scLastSec) { scLastSec = remSec; updatePrompt(); }
+    /* update attractor position: prefer live hand position when seen recently */
+    var tx = scCursor.x, ty = scCursor.y;
+    if (now - handPos.seenAt < 500) { tx = handPos.x; ty = handPos.y; }
+    else if (pointerPos.active) { tx = pointerPos.x; ty = pointerPos.y; }
+    var follow = Math.min(1, dt * 16);
+    scCursor.x += (tx - scCursor.x) * follow;
+    scCursor.y += (ty - scCursor.y) * follow;
+
+    if (scPulseFlash > 0) scPulseFlash = Math.max(0, scPulseFlash - dt * 4.5);
+    if (scHurtFlash > 0) scHurtFlash = Math.max(0, scHurtFlash - dt * 2.8);
+
+    var maxItems = scDiff === 'easy' ? 15 : 22;
+    var spawnGap = scDiff === 'easy' ? 560 : 370;
+    if (now >= scSpawnAt && scItems.length < maxItems) {
+      catcherSpawnItem(false);
+      scSpawnAt = now + spawnGap;
+    }
+
+    var R = catcherRadius();
+    for (var i = scItems.length - 1; i >= 0; i--) {
+      var it = scItems[i];
+      /* gentle gravity pull on stars near the golden ring */
+      var dx = scCursor.x - it.x, dy = scCursor.y - it.y;
+      var d2 = dx * dx + dy * dy;
+      if (it.kind !== 'meteor' && d2 > 100 && d2 < (R * 1.9) * (R * 1.9)) {
+        var d = Math.sqrt(d2);
+        var pull = (1 - d / (R * 1.9)) * 120 * dt;
+        it.vx += (dx / d) * pull;
+        it.vy += (dy / d) * pull;
+      }
+      it.x += it.vx * dt;
+      it.y += it.vy * dt;
+      it.rot += it.vrot * dt;
+      if (it.x < -70 || it.x > W + 70 || it.y < H * 0.08 || it.y > H * 0.90) {
+        scItems.splice(i, 1);
+      }
+    }
+    for (var w = scWaves.length - 1; w >= 0; w--) {
+      var wv = scWaves[w];
+      wv.r += (wv.maxR - wv.r) * Math.min(1, dt * 10) + 120 * dt;
+      wv.life -= dt * 2.0;
+      if (wv.life <= 0) scWaves.splice(w, 1);
+    }
+  }
+  function drawMeteorShape(x, y, r, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    /* fiery outer aura */
+    var mg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    mg.addColorStop(0, 'rgba(255,110,60,0.85)');
+    mg.addColorStop(0.55, 'rgba(220,40,30,0.35)');
+    mg.addColorStop(1, 'rgba(220,40,30,0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.29); ctx.fill();
+    /* jagged rocky asteroid */
+    ctx.fillStyle = '#5c2620';
+    ctx.strokeStyle = '#ff7a59';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    var radii = [1.08, 0.84, 1.02, 0.78, 1.12, 0.86, 0.96, 0.74, 1.06, 0.82, 0.98];
+    for (var i = 0; i < radii.length; i++) {
+      var a = (i / radii.length) * Math.PI * 2;
+      var rr = r * radii[i];
+      if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#381512';
+    ctx.beginPath(); ctx.arc(r * 0.24, r * 0.20, r * 0.22, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#ff9f43';
+    ctx.beginPath(); ctx.arc(-r * 0.26, -r * 0.18, r * 0.20, 0, 6.29); ctx.fill();
+    ctx.restore();
+  }
+  function drawCatcher(t) {
+    if (scPhase !== 'playing') return;
+    ctx.globalCompositeOperation = 'source-over';
+    var R = catcherRadius();
+    /* pale-gold capture ring around gravity center */
+    var ringR = R * (1 - scPulseFlash * 0.16);
+    var rg = ctx.createRadialGradient(scCursor.x, scCursor.y, ringR * 0.15, scCursor.x, scCursor.y, ringR);
+    if (scHurtFlash > 0.05) {
+      rg.addColorStop(0, 'rgba(255,90,90,' + (0.28 * scHurtFlash) + ')');
+      rg.addColorStop(1, 'rgba(255,90,90,0.03)');
+    } else {
+      rg.addColorStop(0, 'rgba(255,232,145,' + (0.14 + scPulseFlash * 0.20) + ')');
+      rg.addColorStop(0.75, 'rgba(255,220,120,' + (0.08 + scPulseFlash * 0.12) + ')');
+      rg.addColorStop(1, 'rgba(255,220,120,0.02)');
+    }
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, ringR, 0, 6.29); ctx.fill();
+
+    ctx.save();
+    ctx.strokeStyle = scHurtFlash > 0.05 ? 'rgba(255,107,107,0.9)' : 'rgba(255,224,130,' + (0.58 + 0.18 * Math.sin(t * 0.005) + scPulseFlash * 0.25) + ')';
+    ctx.lineWidth = 2.6 + scPulseFlash * 2.5;
+    ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -t * 0.03;
+    ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, ringR, 0, 6.29); ctx.stroke();
+    ctx.setLineDash([]);
+    /* gravity core */
+    ctx.fillStyle = 'rgba(255,244,190,0.92)';
+    ctx.beginPath(); ctx.arc(scCursor.x, scCursor.y, 5.5, 0, 6.29); ctx.fill();
+    ctx.restore();
+
+    /* shockwaves */
+    for (var w = 0; w < scWaves.length; w++) {
+      var wv = scWaves[w];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125,255,234,' + Math.max(0, wv.life * 0.9) + ')';
+      ctx.lineWidth = 5 * wv.life + 1.5;
+      ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, 6.29); ctx.stroke();
+      ctx.restore();
+    }
+
+    /* stardust & meteors */
+    for (var i = 0; i < scItems.length; i++) {
+      var it = scItems[i];
+      if (it.kind === 'meteor') {
+        drawMeteorShape(it.x, it.y, it.r, it.rot);
+      } else {
+        var scP = 1 + 0.12 * Math.sin(t * 0.005 + it.seed);
+        if (it.kind === 'gold') {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = '#ffd32a';
+          ctx.beginPath(); ctx.arc(it.x, it.y, it.r * 1.45 * scP, 0, 6.29); ctx.fill();
+          ctx.restore();
+        }
+        drawStarShape(it.x, it.y, it.r * scP, it.color, 1, it.rot);
+      }
+    }
+  }
+
+  /* ---------------- wish firework mode ---------------- */
+  function loadWishes() {
+    try {
+      var raw = localStorage.getItem(WISH_STORE_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr)) wishStars = arr;
+      }
+    } catch (e) {}
+    renderWishWall();
+  }
+  function saveWishes() {
+    try { localStorage.setItem(WISH_STORE_KEY, JSON.stringify(wishStars)); } catch (e) {}
+  }
+  function renderWishWall() {
+    if (!wishCountEl || !wishWallListEl) return;
+    wishCountEl.textContent = String(wishStars.length);
+    if (!wishStars.length) {
+      wishWallListEl.innerHTML = '<div class="wish-empty">蓄力發射第一顆許願星吧！</div>';
+      return;
+    }
+    var html = '';
+    for (var i = wishStars.length - 1; i >= 0; i--) {
+      var ws = wishStars[i];
+      var safe = ws.text.replace(/[&<>"']/g, function (ch) {
+        return ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[ch];
+      });
+      html += '<button type="button" class="wish-item" data-widx="' + i + '">'
+        + '<span class="wish-dot" style="background:' + ws.color + ';color:' + ws.color + '"></span>'
+        + '<span>' + safe + '</span></button>';
+    }
+    wishWallListEl.innerHTML = html;
+  }
+  function addWishSkyStar(text, themeKey) {
+    var th = WISH_THEMES[themeKey] || WISH_THEMES.gold;
+    var nx = rand(0.14, 0.86), ny = rand(0.18, 0.37);
+    for (var tries = 0; tries < 25; tries++) {
+      var candX = rand(0.14, 0.86), candY = rand(0.18, 0.37);
+      var ok = true;
+      for (var i = 0; i < wishStars.length; i++) {
+        var dx = wishStars[i].nx - candX, dy = wishStars[i].ny - candY;
+        if (dx * dx + dy * dy < 0.0045) { ok = false; break; }
+      }
+      if (ok) { nx = candX; ny = candY; break; }
+    }
+    wishStars.push({
+      text: text,
+      theme: themeKey,
+      color: th.star,
+      nx: nx, ny: ny,
+      r: rand(9.5, 13.5),
+      phase: Math.random() * 6.28
+    });
+    saveWishes();
+    renderWishWall();
+  }
+  function buildWish() {
+    particles = [];
+    wishPhase = 'idle';
+    wishCharge = 0;
+    wishChargeSource = null;
+    wishRocket = null;
+    wishCurrentText = '';
+    gathered = true;
+  }
+  function wishStartCharge(source) {
+    if (mode !== 'wish') return;
+    if (wishPhase === 'launching') return;
+    if (wishPhase === 'charging' && wishChargeSource === source) return;
+    wishPhase = 'charging';
+    wishChargeSource = source || 'btn';
+    wishCharge = Math.max(wishCharge, 0.06);
+    wishChargeTick = performance.now();
+    playSound('charge');
+    updatePrompt();
+  }
+  function wishReleaseCharge() {
+    if (mode !== 'wish' || wishPhase !== 'charging') return;
+    var power = Math.max(0.28, wishCharge);
+    var text = ((wishInput && wishInput.value) || '').trim() || '心想事成';
+    wishPhase = 'launching';
+    wishChargeSource = null;
+    wishCharge = 0;
+    var c = center();
+    wishRocket = {
+      sx: c.x, sy: H * 0.72,
+      tx: c.x, ty: Math.min(c.y, H * 0.44),
+      startT: performance.now(),
+      dur: 620,
+      text: text,
+      theme: wishTheme,
+      power: power
+    };
+    playSound('launch');
+    updatePrompt();
+  }
+  function wishExplode(rocket) {
+    var th = WISH_THEMES[rocket.theme] || WISH_THEMES.gold;
+    var tx = rocket.tx, ty = rocket.ty;
+    /* themed firework burst */
+    var burstN = Math.round(110 + rocket.power * 90);
+    for (var b = 0; b < burstN; b++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = rand(2.2, 8.5 + rocket.power * 3.5);
+      sparks.push({
+        x: tx, y: ty, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.8,
+        life: 1, decay: rand(0.010, 0.022),
+        color: pick(th.colors), size: rand(2.4, 5.2)
+      });
+    }
+    if (sparks.length > 520) sparks.splice(0, sparks.length - 520);
+    playSound('boom');
+    playSound('win');
+
+    /* form wish text in starry particles */
+    var pts = textToPoints(rocket.text);
+    particles = [];
+    var count = Math.min(1650, Math.max(850, pts.length));
+    var now = performance.now();
+    for (var i = 0; i < count; i++) {
+      var pt = pts.length ? pts[i % pts.length] : [tx + rand(-90, 90), ty + rand(-40, 40)];
+      var col = pick(th.colors);
+      var p = makeParticle(pt[0] + rand(-1.2, 1.2), pt[1] + rand(-1.2, 1.2), col, rand(2.4, 4.4));
+      if (th.rainbow) p.hue = (i / count) * 360;
+      /* launch outward from explosion apex, then settle into readable letters */
+      var ea = Math.random() * Math.PI * 2, er = rand(18, 95);
+      p.x = tx + Math.cos(ea) * er;
+      p.y = ty + Math.sin(ea) * er;
+      p.vx = Math.cos(ea) * rand(2, 7);
+      p.vy = Math.sin(ea) * rand(2, 7);
+      p.k = rand(0.045, 0.085);
+      p.damp = 0.82;
+      p.delay = now + Math.random() * 80;
+      particles.push(p);
+    }
+    wishCurrentText = rocket.text;
+    wishPhase = 'exploded';
+    gathered = true;
+    addWishSkyStar(rocket.text, rocket.theme);
+    updatePrompt();
+  }
+  function updateWish(now, dt) {
+    if (wishPhase === 'charging') {
+      var prevPct = Math.floor(wishCharge * 20);
+      wishCharge = Math.min(1, wishCharge + dt * 0.72);
+      if (Math.floor(wishCharge * 20) !== prevPct) updatePrompt();
+      if (now - wishChargeTick > 210) {
+        wishChargeTick = now;
+        playSound('charge');
+      }
+      /* inward glow sparks while charging */
+      if (Math.random() < 0.75) {
+        var cx = W / 2, cy = H * 0.72;
+        var a = Math.random() * 6.28, rad = 45 + wishCharge * 75;
+        var th = WISH_THEMES[wishTheme] || WISH_THEMES.gold;
+        sparks.push({
+          x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad,
+          vx: -Math.cos(a) * 3.2, vy: -Math.sin(a) * 3.2,
+          life: 0.65, decay: 0.035, color: pick(th.colors), size: rand(2, 3.8)
+        });
+      }
+    } else if (wishPhase === 'launching' && wishRocket) {
+      var prog = Math.min(1, (now - wishRocket.startT) / wishRocket.dur);
+      var ease = 1 - Math.pow(1 - prog, 2.2);
+      var rx = wishRocket.sx + (wishRocket.tx - wishRocket.sx) * ease;
+      var ry = wishRocket.sy + (wishRocket.ty - wishRocket.sy) * ease;
+      var th2 = WISH_THEMES[wishRocket.theme] || WISH_THEMES.gold;
+      for (var s = 0; s < 4; s++) {
+        sparks.push({
+          x: rx + rand(-5, 5), y: ry + rand(-4, 6),
+          vx: rand(-1.2, 1.2), vy: rand(1.2, 3.8),
+          life: 0.85, decay: 0.035, color: pick(th2.colors), size: rand(2.2, 4.4)
+        });
+      }
+      if (prog >= 1) {
+        var finished = wishRocket;
+        wishRocket = null;
+        wishExplode(finished);
+      }
+    }
+  }
+  function drawWish(now, t) {
+    ctx.globalCompositeOperation = 'source-over';
+    /* permanent sky stars collected from past wishes */
+    for (var i = 0; i < wishStars.length; i++) {
+      var ws = wishStars[i];
+      var sx = ws.nx * W, sy = ws.ny * H;
+      var sp = 1 + 0.14 * Math.sin(t * 0.003 + ws.phase);
+      drawStarShape(sx, sy, ws.r * sp, ws.color, 0.95, Math.sin(t * 0.001 + ws.phase) * 0.25);
+    }
+    /* charging wish star */
+    if (wishPhase === 'charging') {
+      var cx = W / 2, cy = H * 0.72;
+      var th = WISH_THEMES[wishTheme] || WISH_THEMES.gold;
+      var starR = 16 + wishCharge * 34;
+      /* halo + charge ring */
+      var hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, starR * 2.5);
+      hg.addColorStop(0, 'rgba(255,255,255,' + (0.45 + wishCharge * 0.45) + ')');
+      hg.addColorStop(0.45, th.star + '66');
+      hg.addColorStop(1, th.star + '00');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.arc(cx, cy, starR * 2.5, 0, 6.29); ctx.fill();
+
+      ctx.save();
+      ctx.strokeStyle = th.star;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, starR + 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wishCharge);
+      ctx.stroke();
+      ctx.restore();
+
+      drawStarShape(cx, cy, starR, th.star, 1, t * 0.003);
+    } else if (wishPhase === 'launching' && wishRocket) {
+      var prog = Math.min(1, (now - wishRocket.startT) / wishRocket.dur);
+      var ease = 1 - Math.pow(1 - prog, 2.2);
+      var rx = wishRocket.sx + (wishRocket.tx - wishRocket.sx) * ease;
+      var ry = wishRocket.sy + (wishRocket.ty - wishRocket.sy) * ease;
+      var th3 = WISH_THEMES[wishRocket.theme] || WISH_THEMES.gold;
+      drawStarShape(rx, ry, 18 + wishRocket.power * 16, th3.star, 1, t * 0.01);
+    } else if (wishPhase === 'idle') {
+      /* inviting idle wish star waiting to be charged */
+      var th0 = WISH_THEMES[wishTheme] || WISH_THEMES.gold;
+      var pulse0 = 1 + 0.12 * Math.sin(t * 0.004);
+      drawStarShape(W / 2, H * 0.72, 16 * pulse0, th0.star, 0.85, Math.sin(t * 0.0015) * 0.2);
+    }
+  }
+
   function rebuild() {
     if (mode === 'free') buildTree();
     else if (mode === 'count') buildCount();
     else if (mode === 'shape') buildShape();
     else if (mode === 'countdown') buildCountdown();
+    else if (mode === 'catcher') buildCatcher();
+    else if (mode === 'wish') buildWish();
     else buildMultiply();
     var now = performance.now();
     for (var i = 0; i < particles.length; i++) particles[i].delay = now + Math.random() * 120;
@@ -567,7 +1262,19 @@
   function updatePrompt() {
     btnAction.style.display = 'none';
     btnAction2.style.display = 'none';
+    btnOpen.style.display = '';
+    btnFist.style.display = '';
+    btnOpen.textContent = '🖐 張手炸開';
+    btnFist.textContent = '✊ 握拳聚合';
     optionsEl.classList.toggle('show', mode === 'free');
+    catcherOptionsEl.classList.toggle('show', mode === 'catcher' && scPhase !== 'playing');
+    wishOptionsEl.classList.toggle('show', mode === 'wish');
+    wishWallEl.classList.toggle('show', mode === 'wish');
+    if (hintEl) {
+      if (mode === 'catcher') hintEl.textContent = '小提示：移動手或滑鼠控制淡金光圈，點一下／握拳捕獲，空白鍵／張手放衝擊波！';
+      else if (mode === 'wish') hintEl.textContent = '小提示：握拳、按住按鈕或按住空白鍵蓄力，放開就能發射許願煙火！';
+      else hintEl.textContent = '小提示：按空白鍵、或點一下畫面，也能張手／握拳切換喔！';
+    }
     if (mode === 'free') {
       promptEl.innerHTML = gathered ? '🎄 粒子聖誕樹' : '🎆 煙火星空！';
       subEl.textContent = gathered ? '張開手掌，讓粒子炸開變煙火！' : '握起拳頭，粒子會飛回來變成樹！';
@@ -620,6 +1327,43 @@
         subEl.textContent = '2027 是質數，獨一無二的一年 ✨';
         btnAction.textContent = '🔁 再倒數一次'; btnAction.style.display = '';
         btnAction2.textContent = '🌙 等到午夜自動倒數'; btnAction2.style.display = '';
+      }
+    } else if (mode === 'catcher') {
+      if (scPhase === 'idle') {
+        btnOpen.style.display = 'none';
+        btnFist.style.display = 'none';
+        promptEl.textContent = '🌟 星塵捕手';
+        subEl.textContent = '手或滑鼠當引力中心：普通星 +1、金色大星 +5、隕石 -3（斷連擊），張手放衝擊波！';
+        btnAction.textContent = '▶ 開始捕獲'; btnAction.style.display = '';
+      } else if (scPhase === 'playing') {
+        btnOpen.textContent = '🖐 張手衝擊波';
+        btnFist.textContent = '✊ 握拳捕獲';
+        btnAction.textContent = '⏹ 結束結算'; btnAction.style.display = '';
+        promptEl.innerHTML = '⏱ <span class="big-num">' + Math.max(0, scLastSec) + 's</span>　⭐ <span class="big-num">' + scScore + '</span> 分'
+          + (scCombo >= 2 ? '　🔥 ' + scCombo + ' 連擊' : '');
+        subEl.textContent = '捕獲 +' + scGain + '（普通 ' + scNormalCaught + '・金星 ' + scGoldCaught + '）｜隕石 -' + scPenalty;
+      } else {
+        btnOpen.style.display = 'none';
+        btnFist.style.display = 'none';
+        promptEl.innerHTML = '🏆 結算 <span class="big-num">' + scScore + '</span> 分！';
+        subEl.textContent = '捕獲 +' + scGain + '（普通 ' + scNormalCaught + '・金星 ' + scGoldCaught + '）｜隕石 -' + scPenalty + '｜最高連擊 ' + scMaxCombo;
+        btnAction.textContent = '🔁 再玩一次'; btnAction.style.display = '';
+      }
+    } else if (mode === 'wish') {
+      btnOpen.textContent = '🖐 張手散開文字';
+      btnFist.textContent = '✊ 按住蓄力發射';
+      if (wishPhase === 'charging') {
+        promptEl.innerHTML = '✨ 許願蓄力中 <span class="big-num">' + Math.round(wishCharge * 100) + '%</span>';
+        subEl.textContent = '放開握拳或按鈕，讓許願星飛上天炸開！';
+      } else if (wishPhase === 'launching') {
+        promptEl.textContent = '🚀 許願星升空中…';
+        subEl.textContent = '準備迎接滿天星火！';
+      } else if (wishPhase === 'exploded') {
+        promptEl.innerHTML = '🎇 願望「<span class="big-num">' + wishCurrentText.replace(/[&<>"']/g, '') + '</span>」已升空！';
+        subEl.textContent = '天空已留下一顆許願星（共收集 ' + wishStars.length + ' 顆），可繼續輸入下一個願望！';
+      } else {
+        promptEl.textContent = '🎇 許願煙火';
+        subEl.textContent = '輸入願望與顏色，握拳或按住按鈕蓄力，放開就能在星空排出願望！';
       }
     } else {
       var rows = mulFlipped ? mulB : mulA, cols = mulFlipped ? mulA : mulB;
@@ -781,6 +1525,12 @@
   }
 
   function doOpen() {
+    if (mode === 'catcher') { catcherShockwave(); return; }
+    if (mode === 'wish') {
+      if (wishPhase === 'charging') { wishReleaseCharge(); return; }
+      if (wishPhase === 'exploded' && gathered) { setExploded(true); }
+      return;
+    }
     if (mode === 'countdown' && (cdPhase === 'counting' || cdPhase === 'finale')) { cdFirework(false); return; }
     if (mode === 'countdown') return;
     if (!gathered) { /* already open: re-burst for fun in free mode */
@@ -790,6 +1540,13 @@
     setExploded(true);
   }
   function doFist() {
+    if (mode === 'catcher') { catcherCapture(); return; }
+    if (mode === 'wish') {
+      if (wishPhase === 'charging') return;
+      wishStartCharge('btn');
+      setTimeout(function () { if (wishPhase === 'charging' && wishChargeSource === 'btn') wishReleaseCharge(); }, 900);
+      return;
+    }
     if (mode === 'countdown' && (cdPhase === 'counting' || cdPhase === 'finale')) {
       cdBoostUntil = performance.now() + 900;
       for (var i = 0; i < particles.length; i++) particles[i].delay = 0;
@@ -833,10 +1590,20 @@
     }
     setExploded(false);
   }
-  function toggle() { if (mode === 'countdown') { if (cdPhase === 'counting' || cdPhase === 'finale') cdFirework(false); return; } gathered ? doOpen() : doFist(); }
+  function toggle() {
+    if (mode === 'catcher') { catcherShockwave(); return; }
+    if (mode === 'wish') return;
+    if (mode === 'countdown') { if (cdPhase === 'counting' || cdPhase === 'finale') cdFirework(false); return; }
+    gathered ? doOpen() : doFist();
+  }
 
   btnAction.addEventListener('click', function () {
     ensureAudio();
+    if (mode === 'catcher') {
+      if (scPhase === 'playing') finishCatcher();
+      else startCatcher();
+      return;
+    }
     if (mode === 'countdown') {
       if (cdPhase === 'counting') cdFirework(false);
       else startCountdown(10);
@@ -875,11 +1642,83 @@
       waitForMidnight();
     }
   });
-  document.getElementById('btnOpen').addEventListener('click', function () { ensureAudio(); doOpen(); });
-  document.getElementById('btnFist').addEventListener('click', function () { ensureAudio(); doFist(); });
-  canvas.addEventListener('pointerdown', function () { ensureAudio(); toggle(); });
+  btnOpen.addEventListener('click', function () { ensureAudio(); doOpen(); });
+  btnFist.addEventListener('pointerdown', function (e) {
+    ensureAudio();
+    if (mode === 'wish') { e.preventDefault(); wishStartCharge('btn'); }
+  });
+  btnFist.addEventListener('pointerup', function () {
+    if (mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'btn') wishReleaseCharge();
+  });
+  btnFist.addEventListener('pointerleave', function () {
+    if (mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'btn') wishReleaseCharge();
+  });
+  btnFist.addEventListener('pointercancel', function () {
+    if (mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'btn') wishReleaseCharge();
+  });
+  btnFist.addEventListener('click', function () {
+    ensureAudio();
+    if (mode === 'wish') return; // handled by hold/release above
+    doFist();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    pointerPos.x = e.clientX;
+    pointerPos.y = e.clientY;
+    pointerPos.active = true;
+  });
+  canvas.addEventListener('pointerdown', function (e) {
+    ensureAudio();
+    pointerPos.x = e.clientX;
+    pointerPos.y = e.clientY;
+    pointerPos.active = true;
+    if (mode === 'catcher') {
+      if (scPhase === 'playing') {
+        scCursor.x = e.clientX;
+        scCursor.y = e.clientY;
+        catcherCapture();
+      }
+      return;
+    }
+    if (mode === 'wish') {
+      /* clicking a saved sky wish star shows its wish */
+      for (var i = wishStars.length - 1; i >= 0; i--) {
+        var ws = wishStars[i];
+        var dx = ws.nx * W - e.clientX, dy = ws.ny * H - e.clientY;
+        if (dx * dx + dy * dy <= 28 * 28) {
+          burst(ws.nx * W, ws.ny * H, 28);
+          playSound('catch');
+          showToast('⭐ 許願星：「' + ws.text + '」');
+          return;
+        }
+      }
+      wishStartCharge('canvas');
+      return;
+    }
+    toggle();
+  });
+  window.addEventListener('pointerup', function () {
+    if (mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'canvas') wishReleaseCharge();
+  });
+  window.addEventListener('pointercancel', function () {
+    if (mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'canvas') wishReleaseCharge();
+  });
   window.addEventListener('keydown', function (e) {
-    if (e.code === 'Space') { e.preventDefault(); ensureAudio(); toggle(); }
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      ensureAudio();
+      if (mode === 'wish') {
+        if (!e.repeat) wishStartCharge('key');
+      } else {
+        toggle();
+      }
+    }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.code === 'Space' && mode === 'wish' && wishPhase === 'charging' && wishChargeSource === 'key') {
+      wishReleaseCharge();
+    }
   });
 
   var tabs = document.querySelectorAll('.tab');
@@ -891,12 +1730,59 @@
       mode = tab.getAttribute('data-mode');
       cdClearTimers();
       cdPhase = 'idle';
+      scPhase = 'idle';
+      wishPhase = 'idle'; wishCharge = 0; wishChargeSource = null; wishRocket = null;
       gathered = mode !== 'countdown';
       if (mode === 'multiply') { mulFlipped = false; }
       rebuild();
       playSound('fist');
     });
   });
+  document.querySelectorAll('.sc-time-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.sc-time-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      scDuration = parseInt(chip.getAttribute('data-sec'), 10);
+      updatePrompt();
+    });
+  });
+  document.querySelectorAll('.sc-diff-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.sc-diff-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      scDiff = chip.getAttribute('data-diff');
+      updatePrompt();
+    });
+  });
+  document.querySelectorAll('.wish-theme-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      document.querySelectorAll('.wish-theme-chip').forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      wishTheme = chip.getAttribute('data-wtheme');
+    });
+  });
+  if (btnWishClear) {
+    btnWishClear.addEventListener('click', function () {
+      wishStars = [];
+      saveWishes();
+      renderWishWall();
+      showToast('已清除許願牆與天空許願星 ✨');
+      updatePrompt();
+    });
+  }
+  if (wishWallListEl) {
+    wishWallListEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('.wish-item');
+      if (!btn) return;
+      var idx = parseInt(btn.getAttribute('data-widx'), 10);
+      var ws = wishStars[idx];
+      if (!ws) return;
+      ensureAudio();
+      burst(ws.nx * W, ws.ny * H, 36);
+      playSound('catch');
+      showToast('⭐ 許願星：「' + ws.text + '」');
+    });
+  }
   document.querySelectorAll('.theme-chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       document.querySelectorAll('.theme-chip').forEach(function (c) { c.classList.remove('active'); });
@@ -967,6 +1853,11 @@
     if (kind === 'open') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.07, 0.35, 0.10); }); }
     else if (kind === 'fist') { [784, 659, 523].forEach(function (f, i) { tone(f, t + i * 0.07, 0.32, 0.09); }); }
     else if (kind === 'win') { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, t + i * 0.09, 0.45, 0.11); }); }
+    else if (kind === 'catch') { tone(880, t, 0.14, 0.10); tone(1175, t + 0.06, 0.18, 0.09); }
+    else if (kind === 'hurt') { tone(190, t, 0.18, 0.14); tone(135, t + 0.08, 0.24, 0.14); }
+    else if (kind === 'wave') { tone(360, t, 0.12, 0.10); tone(720, t + 0.05, 0.22, 0.10); tone(1080, t + 0.11, 0.26, 0.08); }
+    else if (kind === 'charge') { tone(380 + wishCharge * 540, t, 0.14, 0.07); }
+    else if (kind === 'launch') { tone(420, t, 0.12, 0.09); tone(660, t + 0.08, 0.16, 0.09); tone(980, t + 0.16, 0.22, 0.09); }
     else if (kind === 'beep') { tone(660 + (10 - Math.max(1, cdNum)) * 55, t, 0.22, 0.12); }
     else if (kind === 'boom') {
       var dur = 0.55, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
@@ -1100,11 +1991,35 @@
     if (!camStream) return;
     var g = 'none';
     var lm = (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) ? results.multiHandLandmarks[0] : null;
-    if (lm) g = classifyGesture(lm);
+    var now = performance.now();
+    if (lm) {
+      g = classifyGesture(lm);
+      /* track mirrored palm center for gravity attractor */
+      var px = (1 - (lm[0].x + lm[9].x) * 0.5) * W;
+      var py = ((lm[0].y + lm[9].y) * 0.5) * H;
+      if (now - handPos.seenAt > 600) { handPos.x = px; handPos.y = py; }
+      else { handPos.x += (px - handPos.x) * 0.38; handPos.y += (py - handPos.y) * 0.38; }
+      handPos.seenAt = now;
+    }
     drawHandOverlay(lm, g);
     setCamStatus(g);
-    var now = performance.now();
     if (g !== lastGesture) { lastGesture = g; gestureSince = now; }
+    /* wish mode: hold fist to charge, release fist to launch */
+    if (mode === 'wish') {
+      if (g === 'fist' && now - gestureSince > 160 && wishPhase !== 'charging' && wishPhase !== 'launching') {
+        ensureAudio();
+        wishStartCharge('hand');
+      } else if (g !== 'fist' && wishPhase === 'charging' && wishChargeSource === 'hand') {
+        ensureAudio();
+        wishReleaseCharge();
+      } else if (g === 'open' && now - gestureSince > 320 && gestureFired !== 'open' && wishPhase === 'exploded') {
+        gestureFired = 'open';
+        ensureAudio();
+        doOpen();
+      }
+      if (g === 'none') gestureFired = 'none';
+      return;
+    }
     /* hold the gesture briefly, then fire once per gesture change */
     if ((g === 'open' || g === 'fist') && now - gestureSince > 280 && gestureFired !== g) {
       gestureFired = g;
@@ -1476,6 +2391,9 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawBackground(t, dt);
 
+    if (mode === 'catcher') updateCatcher(now, dt);
+    else if (mode === 'wish') updateWish(now, dt);
+
     var c = center();
     ctx.globalCompositeOperation = 'lighter';
     for (var i = 0; i < particles.length; i++) {
@@ -1487,14 +2405,14 @@
         p.gy = p.tree.y;
         p.depth = 0.55 + 0.45 * (Math.sin(a) * 0.5 + 0.5);
       }
-      if (mode === 'countdown' && p.bx != null && gathered) {
+      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done')) && p.bx != null && gathered) {
         var pulse = 1 + 0.045 * Math.sin(t * 0.006);
         p.gx = c.x + (p.bx - c.x) * pulse;
         p.gy = c.y + (p.by - c.y) * pulse;
       }
       var tx = gathered ? p.gx : p.ex;
       var ty = gathered ? p.gy : p.ey;
-      if (mode === 'countdown' && gathered && p.startT != null) {
+      if ((mode === 'countdown' || (mode === 'catcher' && scPhase === 'done')) && gathered && p.startT != null) {
         /* time-based gather: lands on the digit by wall clock, any frame rate */
         var prog = Math.min(1, Math.max(0, (performance.now() - p.startT) / 650));
         var ease = 1 - Math.pow(1 - prog, 3);
@@ -1551,7 +2469,12 @@
         ctx.drawImage(spr, dx - sz / 2, dy - sz / 2, sz, sz);
       }
     }
+    /* mode overlays */
+    if (mode === 'catcher') drawCatcher(t);
+    else if (mode === 'wish') drawWish(now, t);
+
     /* sparks */
+    ctx.globalCompositeOperation = 'lighter';
     for (var s = sparks.length - 1; s >= 0; s--) {
       var sp = sparks[s];
       sp.x += sp.vx; sp.y += sp.vy;
@@ -1561,6 +2484,22 @@
       ctx.globalAlpha = Math.max(0, sp.life);
       var ssz = sp.size * 5;
       ctx.drawImage(sprite(sp.color), sp.x - ssz / 2, sp.y - ssz / 2, ssz, ssz);
+    }
+    /* floating score / feedback texts */
+    ctx.globalCompositeOperation = 'source-over';
+    for (var ft = floatTexts.length - 1; ft >= 0; ft--) {
+      var fl = floatTexts[ft];
+      fl.y += fl.vy * dt;
+      fl.life -= dt * 1.15;
+      if (fl.life <= 0) { floatTexts.splice(ft, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fl.life);
+      ctx.font = '900 ' + fl.size + 'px "Baloo 2", "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 8;
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
@@ -1579,6 +2518,8 @@
     buildBackground();
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
+      if (mode === 'catcher' && scPhase === 'playing') return;
+      if (mode === 'wish' && wishPhase !== 'idle') return;
       var wasGathered = gathered;
       rebuild();
       gathered = wasGathered;
@@ -1597,6 +2538,7 @@
   canvas.style.width = W + 'px';
   canvas.style.height = H + 'px';
   buildBackground();
+  loadWishes();
   rebuild();
   /* opening flourish: tree assembles from scattered particles */
   for (var i = 0; i < particles.length; i++) {
